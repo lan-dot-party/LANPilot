@@ -121,8 +121,16 @@ jobs:
     env:
       DEBIAN_FRONTEND: noninteractive
     steps:
+      # Distribution mirrors are sometimes out of sync for a few minutes; that
+      # must not stop a release, so try again before giving up.
       - name: Install build requirements
-        run: ${{ matrix.setup }}
+        run: |
+          for attempt in 1 2 3 4; do
+            if ( ${{ matrix.setup }} ); then exit 0; fi
+            echo "::warning::installing the build requirements failed (attempt $attempt of 4)"
+            [ "$attempt" = 4 ] || sleep $((attempt * 30))
+          done
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -177,8 +185,16 @@ jobs:
     env:
       DEBIAN_FRONTEND: noninteractive
     steps:
+      # Distribution mirrors are sometimes out of sync for a few minutes; that
+      # must not stop a release, so try again before giving up.
       - name: Install test requirements
-        run: ${{ matrix.setup }}
+        run: |
+          for attempt in 1 2 3 4; do
+            if ( ${{ matrix.setup }} ); then exit 0; fi
+            echo "::warning::installing the test requirements failed (attempt $attempt of 4)"
+            [ "$attempt" = 4 ] || sleep $((attempt * 30))
+          done
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
