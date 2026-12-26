@@ -114,14 +114,14 @@ finds Counter-Strike 1.6, CS:Source, CS:GO, CS2, the other GoldSrc and Source ga
 (Half-Life DM, TFC, Day of Defeat, Opposing Force, Condition Zero, DoD: Source, HL2:
 Deathmatch, TF2), TrackMania Forever, TrackMania
 Original/Sunrise/Nations ESWC, UT99, UT2004, UT3, Quake III Arena and Call of Duty (1, United
-Offensive, 2, 4, World at War) and ElDewrito servers without a password and lists
+Offensive, 2, 4, World at War), ElDewrito and TOXIKK servers without a password and lists
 name, game, game type and address; "Add" opens the server form with these values, and the
 passwords are entered there.
 
 The scan sends broadcasts, so LANPilot must be in the same network segment as the game
-servers (a router does not forward them). Unreal Tournament 3 answers only to UDP port
-14001; the scan uses that port for a moment, which also works while a UT3 server runs on the
-LANPilot host.
+servers (a router does not forward them). Unreal Tournament 3 and TOXIKK answer only to UDP
+port 14001; the scan uses that port for a moment, which also works while such a server runs on
+the LANPilot host. TOXIKK's status needs the same: its answers are broadcasts to that port.
 
 ## Examples
 

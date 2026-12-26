@@ -4,6 +4,17 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- TOXIKK (adapter `toxikk`): status and LAN scan over the LAN beacon; map and game type change,
+  restart, player list, kick and console over the game's own network connection, which LANPilot
+  joins as a spectator. TOXIKK has no other remote control. The server must run in LAN mode
+  (`?bIsLanMatch=true`); see [docs/games/toxikk.md](docs/games/toxikk.md).
+- `core/transports/ue3net.py` and `core/transports/udk_beacon.py`: the game connection and the
+  LAN beacon of Unreal Engine 3 servers, without knowledge of a game.
+
 ## [1.2.0]
 
 ### Added

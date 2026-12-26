@@ -41,6 +41,7 @@ text):
 | UT3 | WebAdmin with `bHttpAuth=true` | TCP WebAdmin port |
 | Quake III Arena, Call of Duty (1, UO, 2, 4, WaW) | `rconpassword` (CoD 2, CoD4 and WaW: `rcon_password`) in the server's config, without spaces or quotes | UDP game port (27960, 28960) |
 | ElDewrito | `Server.RconPassword` in `dewrito_prefs.cfg` (not in `server.json`) | TCP RCON port (11776) and status port (11775) |
+| TOXIKK | LAN mode (`?bIsLanMatch=true` in the start line), `AdminPassword` in `UDKGame.ini`; custom maps in the map vote (`UDKMapList.ini`) | UDP game port (7777) and UDP 14001, from the same network segment |
 
 Details per game, as measured: [games/](games/).
 
@@ -55,12 +56,13 @@ the scan sends:
 | TrackMania | UDP broadcast to 2350–2353, then TCP to the game port |
 | UT99 | UDP broadcast to 8777–8786, then the GameSpy query |
 | UT2004 | UDP broadcast to 10777; the answer and a follow-up query use the query port (game port + 1) |
-| UT3 | UDP broadcast from and to 14001 |
+| UT3, TOXIKK | UDP broadcast from and to 14001 |
 | Quake III Arena, Call of Duty (1, UO, 2, 4, WaW) | UDP broadcast to 27960–27963 and 28960–28963 |
 | ElDewrito | UDP broadcast to 11774, then HTTP to the status port (11775) |
 
 A firewall on the game servers has to let these in; on the LANPilot host the answers are
-replies and pass a stateful firewall.
+replies and pass a stateful firewall. TOXIKK is the exception: it answers scan and status
+queries with a broadcast to UDP 14001, which a firewall on the LANPilot host has to let in.
 
 **Map images** come from the internet. If the event has no internet access, load them
 beforehand: add the servers at home or the day before, let LANPilot read their map lists,

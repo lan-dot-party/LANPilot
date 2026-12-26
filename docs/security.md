@@ -82,7 +82,8 @@ Anyone can run a game server or answer a scan. LANPilot treats what they send as
 - **Forged data:** a WebAdmin player page whose rows do not add up (a player id twice, kick
   boxes outside the player table) is refused, because UT99 does not escape player names and a
   name could otherwise pose as another player's row. Kick and ban act only on a player who is
-  in a freshly read list.
+  in a freshly read list. A TOXIKK server looks a player up by name before it looks at the
+  number, so somebody could take another player's number as a name; LANPilot notices that.
 - **Scan abuse:** answers count only from inside the configured networks, at most eight per
   host; follow-up queries go only to the address that answered, 32 at a time, five seconds
   each. Nothing is scanned in the background.
@@ -94,9 +95,9 @@ Anyone can run a game server or answer a scan. LANPilot treats what they send as
 
 ### The network itself
 
-RCON, XML-RPC and the WebAdmin send passwords in clear text; that is how these protocols
-work, and LANPilot cannot change it. Someone who can read or redirect the traffic between
-LANPilot and a game server gets the password. Between browsers and LANPilot, use HTTPS
+RCON, XML-RPC, the WebAdmin and TOXIKK's game connection send passwords in clear text; that
+is how these protocols work, and LANPilot cannot change it. Someone who can read or redirect
+the traffic between LANPilot and a game server gets the password. Between browsers and LANPilot, use HTTPS
 (`public_url` with `https://`): over plain HTTP, session cookies and passwords can be read
 as well. LANPilot refuses plain HTTP on an address other machines can reach unless
 `allow_insecure_http = true` is set, then limits sessions to 12 hours and warns at start-up
