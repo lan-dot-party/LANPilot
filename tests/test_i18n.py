@@ -115,6 +115,14 @@ def _names(text: str) -> set[str]:
     return {first or second for first, second in PLACEHOLDER.findall(text)}
 
 
+def _entries(translations: gettext.GNUTranslations) -> dict[object, str]:
+    """All entries of a compiled catalogue, without the Babel version that compiled it."""
+    entries: dict[object, str] = dict(translations._catalog)  # type: ignore[attr-defined]
+    header = entries[""].splitlines()
+    entries[""] = "\n".join(line for line in header if not line.startswith("Generated-By:"))
+    return entries
+
+
 @pytest.mark.parametrize("language", sorted(set(i18n.LANGUAGES) - {i18n.DEFAULT_LANGUAGE}))
 def test_compiled_catalogue_matches_its_source(language: str) -> None:
     compiled = BytesIO()
@@ -123,7 +131,7 @@ def test_compiled_catalogue_matches_its_source(language: str) -> None:
     expected = gettext.GNUTranslations(compiled)
     with (LOCALE_DIR / language / "LC_MESSAGES" / "lanpilot.mo").open("rb") as handle:
         shipped = gettext.GNUTranslations(handle)
-    assert shipped._catalog == expected._catalog, "run scripts/update_translations.py"  # type: ignore[attr-defined]
+    assert _entries(shipped) == _entries(expected), "run scripts/update_translations.py"
 
 
 def test_template_is_up_to_date_with_the_code(tmp_path: pytest.TempPathFactory) -> None:
