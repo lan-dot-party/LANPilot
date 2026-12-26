@@ -22,3 +22,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # One pull request for all actions: the CodeQL steps only work with the same version.
+    groups:
+      actions:
+        patterns: ["*"]
