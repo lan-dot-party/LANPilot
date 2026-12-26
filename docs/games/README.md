@@ -17,6 +17,7 @@ unverified starting point.
 | [`valve.md`](valve.md) | Half-Life DM, TFC, Day of Defeat, Opposing Force, CS: Condition Zero, DoD: Source, HL2: Deathmatch, Team Fortress 2 (verified, without human players) | 7.5 ✔ |
 | [`eldewrito.md`](eldewrito.md) | ElDewrito 0.7.1 (verified, without players) | 7.2 (ElDewrito ✔) |
 | [`factorio.md`](factorio.md) | Factorio 2.1 (verified) | 7.6 ✔ |
+| [`toxikk.md`](toxikk.md) | TOXIKK 1.2 (verified, without players on real clients) | 7.7 ✔ |
 
 Player lists, kick and ban (phase 5) could not be tried with real players on any of the test
 servers; each file says what was measured and what was taken from the game's own code or

@@ -1,0 +1,5 @@
+# Findings of the secret scan that are not secrets, by fingerprint. The scan reads the whole
+# history, so a value stays reported after it was changed.
+
+# The made-up admin password of the simulated TOXIKK server in the tests.
+ed7d849fc06087be2b739a83c8287b6584cce140:tests/test_toxikk.py:generic-api-key:51

@@ -6,7 +6,7 @@ as done, and [architecture.md](architecture.md) describes any structural change 
 
 ## Current status
 
-_Last updated: 2026-11-18_
+_Last updated: 2026-12-26_
 
 | Phase | State |
 |---|---|
@@ -20,7 +20,7 @@ _Last updated: 2026-11-18_
 | 7 – More games | in progress |
 | 8 – Hardening and 1.0 | done |
 
-**Done:** 0.1–0.5, 1.1–1.9, 2.1–2.4, 4.1–4.5, 5.1–5.2, 6.1–6.2, 7.1, 7.4–7.6 and 8.1–8.5, which completes
+**Done:** 0.1–0.5, 1.1–1.9, 2.1–2.4, 4.1–4.5, 5.1–5.2, 6.1–6.2, 7.1, 7.4–7.7 and 8.1–8.5, which completes
 phases 0, 1, 2, 4, 5, 6 and 8; 3.1, 3.2, 3.4 and 3.5; of 7.2 ElDewrito. Version 1.0.0 is released.
 
 **Verified:** lint, type check and tests pass locally and in CI. The package workflow built
@@ -93,12 +93,18 @@ password behaved as [games/valve.md](games/valve.md) describes; TF2 also with bo
 through the web interface. Current Source servers do not answer the status query from
 127.0.0.1, only from the LAN address.
 
+The TOXIKK adapter (7.7) was run against a TOXIKK 1.2 server in LAN mode: status, LAN scan, map
+list, change of map and game type (five game types), restart, a missing map, right, wrong and
+empty passwords, a game password, the player list with bots and teams, kick, taken spectator
+places, the console and a server restart behaved as [games/toxikk.md](games/toxikk.md)
+describes. The other players were LANPilot's own connections; players on real game clients
+could not be tried.
+
 **In progress:** release 1.0.1 (with 7.1, 7.4, 7.5 and ElDewrito of 7.2), prepared on its own branch; releases are
 published by the maintainer.
 
-**Dropped (2026-10-22):** Toxikk and Renegade X get no adapter. Toxikk has no remote control
-LANPilot can speak; Renegade X switches RCON off on LAN servers, the only ones its LAN
-broadcast announces. The reasons are in
+**Dropped (2026-10-22):** Renegade X gets no adapter. It switches RCON off on LAN servers, the
+only ones its LAN broadcast announces. The reasons are in
 [research/remote-control-protocols.md](research/remote-control-protocols.md#other-games).
 
 **Dropped (2026-10-22):** monitoring-only games (7.3). LANPilot is for controlling servers; a
@@ -251,7 +257,7 @@ Player management should be checked with real players at the next LAN party (see
   with kick and ban by slot, console and LAN scan; verified against a 0.7.1 server without
   players.
 - **7.3** Dropped (2026-10-22): monitoring only (Age of Empires 1/2, Alien vs Predator 2, C&C
-  Generals, F.E.A.R. 2, FlatOut 2, Stronghold, Supreme Commander, Toxikk, Warcraft III).
+  Generals, F.E.A.R. 2, FlatOut 2, Stronghold, Supreme Commander, Warcraft III).
   These games have no known remote control, and LANPilot does not offer a status display
   alone.
 - **7.4** ✔ Call of Duty 2 and United Offensive: adapters `cod2` and `coduo` on the Quake 3
@@ -268,6 +274,10 @@ Player management should be checked with real players at the next LAN party (see
   list, kick and ban, a console that refuses every command that would turn off achievements,
   restart for servers that are started again automatically, LAN scan via the servers'
   announcements; measured against Factorio 2.1.24 ([games/factorio.md](games/factorio.md)).
+- **7.7** ✔ TOXIKK: dropped on 2026-10-22 because its administration needs the game client, taken
+  up again on 2026-12-26 with LANPilot speaking the game connection itself (`ue3net`): status and
+  LAN scan over the LAN beacon, map and game type change, restart, players, kick, console without
+  output; no ban, no soft restart ([games/toxikk.md](games/toxikk.md)).
 
 ### Phase 8 – Hardening and 1.0
 
@@ -306,5 +316,7 @@ Player management should be checked with real players at the next LAN party (see
 - ElDewrito with a player: whether `Game.Start` starts the game set up in the lobby, the
   status while a game runs, and the `Server.ListPlayers` format, kick and ban (taken from the
   0.6 source); see [games/eldewrito.md](games/eldewrito.md#open).
+- TOXIKK with players on real game clients, Arch Rivals, mods and custom maps; see
+  [games/toxikk.md](games/toxikk.md#open).
 - GameTracker and GameBanana: terms of use not confirmed; these image sources are therefore
   low priority and can be disabled individually.

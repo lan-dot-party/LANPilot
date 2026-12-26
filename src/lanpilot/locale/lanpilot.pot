@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: LANPilot VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-18 11:38+0100\n"
+"POT-Creation-Date: 2026-12-26 13:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -459,6 +459,7 @@ msgstr ""
 #: src/lanpilot/core/transports/dewrito.py:175
 #: src/lanpilot/core/transports/quake3.py:223
 #: src/lanpilot/core/transports/source_rcon.py:170
+#: src/lanpilot/games/toxikk/adapter.py:387
 msgid "The command is empty, too long or contains a line break."
 msgstr ""
 
@@ -516,6 +517,7 @@ msgstr ""
 #: src/lanpilot/core/transports/source_rcon.py:228
 #: src/lanpilot/core/transports/source_rcon.py:253
 #: src/lanpilot/core/transports/source_rcon.py:270
+#: src/lanpilot/core/transports/ue3net.py:712
 msgid "The server's answer is too long."
 msgstr ""
 
@@ -559,6 +561,78 @@ msgstr ""
 
 #: src/lanpilot/core/transports/source_rcon.py:130
 msgid "The server sent a malformed RCON packet."
+msgstr ""
+
+#: src/lanpilot/core/transports/udk_beacon.py:78
+msgid "The game server's address cannot be used, or UDP port 14001 is taken here."
+msgstr ""
+
+#: src/lanpilot/core/transports/udk_beacon.py:116
+#, python-brace-format
+msgid "No server on game port {port} answers, but one on {others} does."
+msgstr ""
+
+#: src/lanpilot/core/transports/udk_beacon.py:121
+#: src/lanpilot/core/transports/ue3net.py:495
+msgid "The game server did not answer."
+msgstr ""
+
+#: src/lanpilot/core/transports/ue3net.py:175
+#: src/lanpilot/core/transports/ue3net.py:208
+#: src/lanpilot/core/transports/ue3net.py:318
+msgid "The server sent an incomplete message."
+msgstr ""
+
+#: src/lanpilot/core/transports/ue3net.py:362
+#, python-brace-format
+msgid "The server refused the connection: {reason}"
+msgstr ""
+
+#: src/lanpilot/core/transports/ue3net.py:485
+msgid "The game server's address cannot be used."
+msgstr ""
+
+#: src/lanpilot/core/transports/ue3net.py:504
+msgid "The command is too long for the game's protocol."
+msgstr ""
+
+#: src/lanpilot/core/transports/ue3net.py:507
+#: src/lanpilot/games/toxikk/session.py:196
+#: src/lanpilot/games/toxikk/session.py:201
+msgid "The server closed the object LANPilot wanted to use."
+msgstr ""
+
+#: src/lanpilot/core/transports/ue3net.py:542
+#: src/lanpilot/core/transports/ue3net.py:810
+msgid "The connection to the game server was closed."
+msgstr ""
+
+#: src/lanpilot/core/transports/ue3net.py:546
+msgid "Nothing answers on the game port."
+msgstr ""
+
+#: src/lanpilot/core/transports/ue3net.py:560
+#: src/lanpilot/core/transports/ue3net.py:623
+msgid "The server sends data LANPilot does not understand."
+msgstr ""
+
+#: src/lanpilot/core/transports/ue3net.py:566
+#: src/lanpilot/core/transports/ue3net.py:572
+msgid "The server sent a malformed packet."
+msgstr ""
+
+#: src/lanpilot/core/transports/ue3net.py:645
+msgid "The server ended the connection."
+msgstr ""
+
+#: src/lanpilot/core/transports/ue3net.py:671
+msgid "The server runs another version of the game."
+msgstr ""
+
+#: src/lanpilot/core/transports/ue3net.py:737
+#: src/lanpilot/core/transports/ue3net.py:797
+#: src/lanpilot/games/toxikk/session.py:182
+msgid "The game server stopped answering."
 msgstr ""
 
 #: src/lanpilot/core/transports/uweb.py:109
@@ -630,7 +704,7 @@ msgid "That player is not on the server."
 msgstr ""
 
 #: src/lanpilot/games/eldewrito.py:119
-#: src/lanpilot/games/factorio/adapter.py:93
+#: src/lanpilot/games/factorio/adapter.py:94
 msgid "RCON port"
 msgstr ""
 
@@ -647,7 +721,7 @@ msgid "Server.Port in the server's dewrito_prefs.cfg: its HTTP status server (de
 msgstr ""
 
 #: src/lanpilot/games/eldewrito.py:135
-#: src/lanpilot/games/factorio/adapter.py:95
+#: src/lanpilot/games/factorio/adapter.py:96
 #: src/lanpilot/games/quake3/common.py:82
 #: src/lanpilot/games/valve/goldsrc.py:83 src/lanpilot/games/valve/source.py:79
 msgid "RCON password"
@@ -657,7 +731,8 @@ msgstr ""
 msgid "Server.RconPassword in the server's dewrito_prefs.cfg."
 msgstr ""
 
-#: src/lanpilot/games/eldewrito.py:260 src/lanpilot/games/unreal/ut3.py:351
+#: src/lanpilot/games/eldewrito.py:260 src/lanpilot/games/toxikk/adapter.py:285
+#: src/lanpilot/games/unreal/ut3.py:351
 #: src/lanpilot/games/unreal/webadmin.py:279
 msgid "This map or game type cannot be sent to the server."
 msgstr ""
@@ -691,6 +766,7 @@ msgid "The player is no longer on the server."
 msgstr ""
 
 #: src/lanpilot/games/eldewrito.py:376 src/lanpilot/games/eldewrito.py:387
+#: src/lanpilot/games/toxikk/adapter.py:376
 #: src/lanpilot/games/unreal/ut3.py:278
 #: src/lanpilot/games/unreal/webadmin.py:176
 msgid "The server did not remove the player."
@@ -701,98 +777,99 @@ msgstr ""
 msgid "The server did not report this player's IP address, so it cannot ban it."
 msgstr ""
 
-#: src/lanpilot/games/factorio/adapter.py:96
+#: src/lanpilot/games/factorio/adapter.py:97
 msgid "The value of --rcon-password on the server's command line."
 msgstr ""
 
-#: src/lanpilot/games/factorio/adapter.py:98
+#: src/lanpilot/games/factorio/adapter.py:99
+#: src/lanpilot/games/toxikk/adapter.py:130
 msgid "Game port"
 msgstr ""
 
-#: src/lanpilot/games/factorio/adapter.py:101
+#: src/lanpilot/games/factorio/adapter.py:102
 msgid "The server is started again automatically after /quit"
 msgstr ""
 
-#: src/lanpilot/games/factorio/adapter.py:103
+#: src/lanpilot/games/factorio/adapter.py:104
 msgid "For example systemd with Restart=always and --start-server-load-latest. Only then may LANPilot restart it."
 msgstr ""
 
-#: src/lanpilot/games/factorio/adapter.py:140
+#: src/lanpilot/games/factorio/adapter.py:141
 #, python-brace-format
 msgid ""
 "{items}\n"
 "… and {count} more"
 msgstr ""
 
-#: src/lanpilot/games/factorio/adapter.py:151
+#: src/lanpilot/games/factorio/adapter.py:152
 msgid "Factorio commands start with /. Other lines would be sent to the chat."
 msgstr ""
 
-#: src/lanpilot/games/factorio/adapter.py:156
+#: src/lanpilot/games/factorio/adapter.py:157
 msgid "LANPilot does not stop Factorio servers from the console. Use Restart, which is offered only for servers that are started again automatically."
 msgstr ""
 
-#: src/lanpilot/games/factorio/adapter.py:163
+#: src/lanpilot/games/factorio/adapter.py:164
 msgid "LANPilot does not send this command: it would turn off achievements or damage the game."
 msgstr ""
 
-#: src/lanpilot/games/factorio/adapter.py:222
+#: src/lanpilot/games/factorio/adapter.py:223
 msgid "The server's answer has an unexpected format."
 msgstr ""
 
-#: src/lanpilot/games/factorio/adapter.py:260
+#: src/lanpilot/games/factorio/adapter.py:261
 msgid "Version"
 msgstr ""
 
-#: src/lanpilot/games/factorio/adapter.py:261
+#: src/lanpilot/games/factorio/adapter.py:262
 msgid "Planets"
 msgstr ""
 
-#: src/lanpilot/games/factorio/adapter.py:263
+#: src/lanpilot/games/factorio/adapter.py:264
 msgid "Mods"
 msgstr ""
 
-#: src/lanpilot/games/factorio/adapter.py:269
+#: src/lanpilot/games/factorio/adapter.py:270
 msgid "Map age"
 msgstr ""
 
-#: src/lanpilot/games/factorio/adapter.py:269
+#: src/lanpilot/games/factorio/adapter.py:270
 #, python-brace-format
 msgid "{hours} h {minutes} min"
 msgstr ""
 
-#: src/lanpilot/games/factorio/adapter.py:272
+#: src/lanpilot/games/factorio/adapter.py:273
 msgid "Players ever joined"
 msgstr ""
 
-#: src/lanpilot/games/factorio/adapter.py:275
+#: src/lanpilot/games/factorio/adapter.py:276
 msgid "Autosave"
 msgstr ""
 
-#: src/lanpilot/games/factorio/adapter.py:275
+#: src/lanpilot/games/factorio/adapter.py:276
 #, python-brace-format
 msgid "every {minutes} min"
 msgstr ""
 
-#: src/lanpilot/games/factorio/adapter.py:300
+#: src/lanpilot/games/factorio/adapter.py:301
 msgid "This player name cannot be sent to the server."
 msgstr ""
 
-#: src/lanpilot/games/factorio/adapter.py:303
+#: src/lanpilot/games/factorio/adapter.py:304
 #, python-brace-format
 msgid "No player named {name} is online."
 msgstr ""
 
-#: src/lanpilot/games/factorio/adapter.py:311
+#: src/lanpilot/games/factorio/adapter.py:312
 msgid "Restarting is switched off for this server. Enable it in the server's settings if the server is started again automatically after /quit."
 msgstr ""
 
-#: src/lanpilot/games/factorio/adapter.py:324
+#: src/lanpilot/games/factorio/adapter.py:325
 #, python-brace-format
 msgid "Saving the map took longer than {seconds} seconds, so the server was not stopped."
 msgstr ""
 
-#: src/lanpilot/games/factorio/adapter.py:334
+#: src/lanpilot/games/factorio/adapter.py:335
 #, python-brace-format
 msgid "The server could not save the map, so it was not stopped: {answer}"
 msgstr ""
@@ -823,6 +900,143 @@ msgstr ""
 
 #: src/lanpilot/games/quake3/common.py:361
 msgid "The server reported this player more than once, so LANPilot does not act on it."
+msgstr ""
+
+#: src/lanpilot/games/toxikk/adapter.py:132
+msgid "The server must run in LAN mode (?bIsLanMatch=true) in the same network as LANPilot."
+msgstr ""
+
+#: src/lanpilot/games/toxikk/adapter.py:138
+msgid "Admin password"
+msgstr ""
+
+#: src/lanpilot/games/toxikk/adapter.py:139
+msgid "AdminPassword in [Engine.AccessControl] of UDKGame.ini."
+msgstr ""
+
+#: src/lanpilot/games/toxikk/adapter.py:181
+msgid "The server is loading a map and does not answer meanwhile."
+msgstr ""
+
+#: src/lanpilot/games/toxikk/adapter.py:232
+msgid "The server refused the admin password. Edit the server to enter another one."
+msgstr ""
+
+#: src/lanpilot/games/toxikk/adapter.py:278
+#: src/lanpilot/games/toxikk/session.py:272
+#: src/lanpilot/games/toxikk/session.py:279
+msgid "The server did not send its map list."
+msgstr ""
+
+#: src/lanpilot/games/toxikk/adapter.py:297
+msgid "The server's map list does not have this map any more. A TOXIKK server crashes when it is told to load a map it does not have, so LANPilot does not try. Refresh the map list."
+msgstr ""
+
+#: src/lanpilot/games/toxikk/adapter.py:308
+msgid "The server's map list names a map it does not have. A TOXIKK server crashes because of that."
+msgstr ""
+
+#: src/lanpilot/games/toxikk/adapter.py:316
+#: src/lanpilot/games/unreal/ut3.py:221
+#: src/lanpilot/games/unreal/webadmin.py:154
+#: src/lanpilot/games/valve/goldsrc.py:144
+#: src/lanpilot/games/valve/source.py:170
+#, python-brace-format
+msgid "{game} cannot restart only the round"
+msgstr ""
+
+#: src/lanpilot/games/toxikk/adapter.py:347
+#, python-brace-format
+msgid "The server loaded {map} instead."
+msgstr ""
+
+#: src/lanpilot/games/toxikk/adapter.py:353
+msgid "The server announced the change but did not make it."
+msgstr ""
+
+#: src/lanpilot/games/toxikk/adapter.py:372
+msgid "The player has left the server."
+msgstr ""
+
+#: src/lanpilot/games/toxikk/adapter.py:374
+msgid "TOXIKK does not kick administrators."
+msgstr ""
+
+#: src/lanpilot/games/toxikk/adapter.py:395
+#, python-brace-format
+msgid "LANPilot does not send {command}: it can end the server. Change the map on the server page."
+msgstr ""
+
+#: src/lanpilot/games/toxikk/adapter.py:405
+msgid "The command was sent. TOXIKK writes the output only to its own log (UDKGame/Logs/Launch.log)."
+msgstr ""
+
+#: src/lanpilot/games/toxikk/adapter.py:473
+msgid "Another player uses this player's number as a name, and the server would remove that one instead."
+msgstr ""
+
+#: src/lanpilot/games/toxikk/adapter.py:482
+msgid "Bots"
+msgstr ""
+
+#: src/lanpilot/games/toxikk/adapter.py:483
+msgid "Score limit"
+msgstr ""
+
+#: src/lanpilot/games/toxikk/adapter.py:484
+msgid "Time limit"
+msgstr ""
+
+#: src/lanpilot/games/toxikk/adapter.py:489
+#, python-brace-format
+msgid "{minutes} min"
+msgstr ""
+
+#: src/lanpilot/games/toxikk/adapter.py:493
+msgid "Mutators"
+msgstr ""
+
+#: src/lanpilot/games/toxikk/session.py:141
+msgid "The game server answers too slowly."
+msgstr ""
+
+#: src/lanpilot/games/toxikk/session.py:144
+msgid "LANPilot does not know its way around this server: the game type may come from a mod, or the game's version is another one."
+msgstr ""
+
+#: src/lanpilot/games/toxikk/session.py:159
+msgid "The server runs a version of TOXIKK LANPilot does not know."
+msgstr ""
+
+#: src/lanpilot/games/toxikk/session.py:177
+msgid "The admin password is empty."
+msgstr ""
+
+#: src/lanpilot/games/toxikk/session.py:184
+#: src/lanpilot/games/toxikk/session.py:453
+#: src/lanpilot/games/toxikk/session.py:485
+msgid "The server refused the admin password."
+msgstr ""
+
+#: src/lanpilot/games/toxikk/session.py:219
+msgid "The server did not start the change. It may be changing the map already."
+msgstr ""
+
+#: src/lanpilot/games/toxikk/session.py:457
+#, python-brace-format
+msgid "The server has a game password. LANPilot can only join it if the admin password has no spaces and none of these characters: {characters}"
+msgstr ""
+
+#: src/lanpilot/games/toxikk/session.py:480
+msgid "All spectator places of the server are taken. LANPilot needs one (MaxSpectators in UDKGame.ini)."
+msgstr ""
+
+#: src/lanpilot/games/toxikk/session.py:487
+msgid "The server has banned the address of LANPilot."
+msgstr ""
+
+#: src/lanpilot/games/toxikk/session.py:491
+msgid "The server runs in internet mode and wants a Steam login, which LANPilot cannot give. Start it with ?bIsLanMatch=true."
 msgstr ""
 
 #: src/lanpilot/games/trackmania/common.py:61
@@ -957,14 +1171,6 @@ msgstr ""
 #: src/lanpilot/games/unreal/ut3.py:181
 #: src/lanpilot/games/unreal/webadmin.py:120
 msgid "The WebAdmin did not list any game types."
-msgstr ""
-
-#: src/lanpilot/games/unreal/ut3.py:221
-#: src/lanpilot/games/unreal/webadmin.py:154
-#: src/lanpilot/games/valve/goldsrc.py:144
-#: src/lanpilot/games/valve/source.py:170
-#, python-brace-format
-msgid "{game} cannot restart only the round"
 msgstr ""
 
 #: src/lanpilot/games/unreal/ut3.py:270

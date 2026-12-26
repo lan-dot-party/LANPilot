@@ -62,8 +62,9 @@ into each machine.
 | Jedi Knight | Quake 3 RCON (UDP) | planned |
 | ElDewrito (Halo Online) | WebSocket RCON + HTTP status | **supported** ([details](docs/games/eldewrito.md)) |
 | Factorio | Source RCON (TCP) + LAN announcement | **supported**: status, players, kick/ban, console (refuses commands that disable achievements), opt-in restart, LAN scan ([details](docs/games/factorio.md)) |
+| TOXIKK (LAN mode) | the game's own connection (UDP) + LAN beacon | **supported**: status, map and game type change, restart, players, kick, console without output, LAN scan ([details](docs/games/toxikk.md)) |
 | Battlefield 2, Halo 1, Serious Sam | game-specific | planned |
-| Toxikk, Renegade X, and games without any remote control | none usable ([why](docs/research/remote-control-protocols.md#other-games)) | not supported |
+| Renegade X, and games without any remote control | none usable ([why](docs/research/remote-control-protocols.md#other-games)) | not supported |
 
 ## Documentation
 
