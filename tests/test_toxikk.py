@@ -48,7 +48,7 @@ from lanpilot.testing.toxikk import SimulatedPlayer, ToxikkSimulator
 from lanpilot.testing.ue3net import write_function
 from tests.conftest import ClientFactory, Query, UserFactory, csrf_token, sign_in
 
-PASSWORD = "adm1n-s3cret"
+PASSWORD = "test-password"
 FIXTURES = Path(__file__).parent / "fixtures" / "toxikk"
 DEKK = MapRef("BL-Dekk", None, "Bloodlust", {GAME_CLASS_KEY: "cruzade.CRZBloodLust"})
 
