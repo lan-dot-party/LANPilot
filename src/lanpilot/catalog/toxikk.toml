@@ -1,0 +1,16 @@
+# Stock maps of TOXIKK 1.2: map file = display name, as the game's own menu shows them. The
+# server reports which of them it offers per game type. See docs/games/toxikk.md.
+
+[toxikk]
+AD-Castello = "Castello"
+BL-Artifact = "Artifact"
+BL-Cube = "Cube"
+BL-Dekk = "Dekk"
+BL-Foundation = "Foundation"
+BL-Ganesha = "Ganesha"
+CC-Artifact_XL = "Artifact XL"
+CC-Citadel = "Citadel"
+CC-Ehrgeiz = "Ehrgeiz"
+CC-Foundation_XL = "Foundation XL"
+CC-Twin_Peaks = "Twin Peaks"
+TT-Caliber = "Caliber"
