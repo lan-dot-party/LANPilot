@@ -240,9 +240,7 @@ async def test_a_refused_login_has_the_servers_reason(world: World) -> None:
 
 
 async def test_another_game_or_version_is_refused(world: World) -> None:
-    world.dialect = ue3net.Dialect(
-        world.dialect.game_id, 99999, 99998, world.dialect.handshake_text
-    )
+    world.dialect = ue3net.Dialect(DIALECT.game_id, 99999, 99998, DIALECT.handshake_text)
     with pytest.raises(ProtocolError, match="another version"):
         await connection().connect("127.0.0.1", world.port, "?Name=Test")
 

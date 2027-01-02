@@ -38,6 +38,8 @@ class MatchCommands:
     #: Whether ``mapcyclefile`` is a variable whose file the server's scripts can write.
     scripted: bool = False
     values: dict[str, str] = field(default_factory=lambda: dict.fromkeys(LIMITS, "0"))
+    #: Variables that take no number below this one.
+    least: dict[str, int] = field(default_factory=dict)
     #: What the players have read.
     messages: list[str] = field(default_factory=list)
 
@@ -58,7 +60,10 @@ class MatchCommands:
         if name not in self.values:
             return None
         if argument:
-            self.values[name] = argument.strip('"')
+            value = argument.strip('"')
+            if value.isdecimal():
+                value = str(max(int(value), self.least.get(name, 0)))
+            self.values[name] = value
             return ""
         return self.variable.format(name=name, value=self.values[name])
 

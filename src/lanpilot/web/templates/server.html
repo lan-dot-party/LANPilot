@@ -89,7 +89,7 @@
   <p>{{ _("Which maps are played, and in which order.") }}</p>
   <p><a class="button" href="{{ root }}/servers/{{ state.server_id }}/rotation">{{ _("Edit the map rotation") }}</a></p>
   {% else %}
-  <p class="muted">{{ _("This game has no fixed map rotation LANPilot could set: the players vote, or there are no matches.") }}</p>
+  <p class="muted">{{ _("This game has no map rotation LANPilot could set: the players vote, the server only follows its own file, or there are no matches.") }}</p>
   {% endif %}
 </section>
 {% endif %}

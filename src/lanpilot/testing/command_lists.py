@@ -42,6 +42,18 @@ richpresence_gam
  8 Total Commands
 CmdList ? for syntax
 """
+SVENCOOP_CMDLIST = """Command List
+-------------
+as_fs_validate_file_usage
+rebuildsoundcachefile
+toggle_classic_mode
+changelevel
+changelevel2
+quit
+-------------
+ 6 Total Commands
+cmdlist ? for syntax
+"""
 GOLDSRC_CVARLIST = """CVar List
 --------------
 clockwindow     :    0.500
@@ -64,11 +76,42 @@ QUAKE3_VARIABLES = (
 )
 
 
-def quake3_variable_list(kind: str, pattern: str = "") -> str:
+ETLEGACY_CMDLIST = (
+    "cmdlist            : Lists all commands.\n"
+    "status             : Prints the player list.\n"
+    "set                : Sets a variable.\n"
+    "map                : Loads a map.\n"
+    "map_restart        : Restarts given map.\n"
+    "kick               : Kicks a player.\n"
+    "weapalt            : Switches to the alternative weapon.\n"
+    "10 commands\n"
+)
+
+
+def quake3_variable_list(
+    kind: str,
+    pattern: str = "",
+    style: str = "quake3",
+    user: tuple[tuple[str, str], ...] = (),
+    whole_total: bool = False,
+) -> str:
+    """``style``: quake3 (eight flag characters), rtcw (ten, and the variables a ``set`` made),
+    etlegacy (thirteen, padded names, default behind the value). ``whole_total``: the total
+    counts all variables, not the listed ones (Soldier of Fortune II)."""
     beginning = pattern.rstrip("*").lower()
     shown = [item for item in QUAKE3_VARIABLES if item[1].startswith(beginning)]
-    lines = [f'{flags} {name} "{value}"\n' for flags, name, value in shown]
-    return "".join(lines) + f"\n{len(shown)} total {kind}s\n"
+    lines = []
+    for flags, name, value in shown:
+        if style == "rtcw":
+            lines.append(f'{flags}   {name} "{value}"\n')
+        elif style == "etlegacy":
+            lines.append(f'{flags}      {name:<35} "{value}" - "{value}"\n')
+        else:
+            lines.append(f'{flags} {name} "{value}"\n')
+    if style == "rtcw":
+        lines += [f'        ? {n} "{v}"\n' for n, v in user if n.lower().startswith(beginning)]
+    total = len(QUAKE3_VARIABLES) if whole_total else len(lines)
+    return "".join(lines) + f"\n{total} total {kind}s\n"
 
 
 FACTORIO_SERVER_HELP = (

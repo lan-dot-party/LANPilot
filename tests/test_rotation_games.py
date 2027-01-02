@@ -7,7 +7,13 @@ from typing import Any
 
 import pytest
 
-from lanpilot.core.adapters import CommandRejectedError, GameAdapter, MapRef, RotationStorage
+from lanpilot.core.adapters import (
+    CommandRejectedError,
+    GameAdapter,
+    MapRef,
+    RotationStorage,
+    UnsupportedError,
+)
 from lanpilot.core.adapters.registry import load_registry
 from lanpilot.games.quake3.common import rotation_entries
 from lanpilot.testing.gbxremote import GbxRemoteSimulator
@@ -49,16 +55,23 @@ def test_which_games_can_do_it() -> None:
         kinds.setdefault(adapter_class.rotation_storage, set()).add(adapter_class.id)
     assert kinds[RotationStorage.FILE] == {
         *("cs16", "czero", "hldm", "opfor", "tfc", "dod"),
-        *("ut99", "ut2004"),
+        *("ricochet", "dmc", "svencoop", "ns", "ts", "ahl", "brainbread", "vs", "cs15", "hlwon"),
+        *("ut99", "ut2004", "kf2", "mordhau", "pavlov", "ns2", "ns2combat"),
     }
     assert kinds[RotationStorage.STEERED] == {
+        *("bf1942", "bfvietnam"),
         *("css", "csgo", "cs2", "hl2dm", "dods", "tf2"),
-        "q3a",
+        *("hldms", "blackmesa", "insurgency", "doi"),
+        *("nmrih", "zps", "fof", "tf2c", "cure", "empires"),
+        *("iosoccer", "jbep3", "pvkii", "sfclassic", "zmr", "brainbread2", "actionsource"),
+        *("q3a", "rtcw", "et", "etlegacy", "squad", "squad44"),
+        *("openra_ra", "openra_cnc", "openra_d2k"),
     }
-    assert {"cod", "coduo", "cod2", "cod4", "codwaw"} <= kinds[RotationStorage.MEMORY]
+    assert {"cod", "coduo", "cod2", "cod4", "codwaw", "mohaa"} <= kinds[RotationStorage.MEMORY]
     assert {"tmforever", "tmsunrise"} <= kinds[RotationStorage.MEMORY]
-    assert kinds[RotationStorage.BY_HAND] == {"ut3"}
-    assert {"toxikk", "eldewrito", "factorio"} <= kinds[None]
+    assert kinds[RotationStorage.BY_HAND] == {"ut3", "chivalry"}
+    assert {"sof2", "toxikk", "eldewrito", "factorio", "bdef", "l4d", "l4d2", "gmod"} <= kinds[None]
+    assert "dystopia" in kinds[None]  # goes on in its own file, whatever nextlevel says
 
 
 # --- Call of Duty and Quake 3 --------------------------------------------------------------
@@ -69,6 +82,10 @@ async def test_quake_family_plays_the_list(
 ) -> None:
     adapter_id, server = game
     adapter = quake_adapter(adapter_id, server)
+    if adapter_id == "sof2":  # plays its own file, which cannot be written from here
+        with pytest.raises(UnsupportedError):
+            await adapter.set_rotation([MapRef("mp_shop")])
+        return
     maps = [item for item in await adapter.list_maps() if item.key != server.current_map][:3]
     steered = adapter.rotation_storage is RotationStorage.STEERED
 
@@ -83,7 +100,7 @@ async def test_quake_family_plays_the_list(
         assert await played(server, 3) == [maps[2].key, maps[0].key, maps[1].key]
 
 
-@pytest.mark.parametrize("adapter_id", sorted(QUAKE_FAMILY))
+@pytest.mark.parametrize("adapter_id", sorted(set(QUAKE_FAMILY) - {"sof2"}))  # no rotation
 @pytest.mark.parametrize(
     "bad", [MapRef('x"; quit; "'), MapRef("mp_crash;quit"), MapRef("mp_crash", None, "a; quit")]
 )
@@ -146,6 +163,8 @@ SCRIPTED = {
     "tf2": ("tf", "Team Fortress", 440, "11138802"),
     "dods": ("dod", "Day of Defeat Source", 300, "11345311"),
     "hl2dm": ("hl2mp", "Half-Life 2 Deathmatch", 320, "11345306"),
+    "fof": ("fof", "Shootout", 0, "649"),
+    "tf2c": ("tf2classified", "Team Fortress", 0, "5208"),
 }
 
 

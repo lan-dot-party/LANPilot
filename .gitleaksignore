@@ -3,3 +3,9 @@
 
 # The made-up admin password of the simulated TOXIKK server in the tests.
 ed7d849fc06087be2b739a83c8287b6584cce140:tests/test_toxikk.py:generic-api-key:51
+
+# Code, not a value: the password attribute handed on next to another argument.
+676270df3355b4b6bbf35829ab8d2f5706648612:src/lanpilot/games/valve/source.py:generic-api-key:164
+
+# A made-up number: what the test of Luanti's login uses instead of a random one.
+40aabbfdca63b261cd751821c5d951c829c27b9d:tests/test_luanti.py:generic-api-key:43

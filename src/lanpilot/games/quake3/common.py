@@ -41,22 +41,32 @@ from lanpilot.core.adapters import (
     Player,
     ProtocolError,
     RestartMode,
+    Rotation,
+    RotationFile,
+    RotationScope,
+    RotationStorage,
     ServerStatus,
+    ServerUnreachableError,
+    UnsupportedError,
     answer_lines,
 )
 from lanpilot.core.transports.quake3 import (
     HEADER,
+    TO_SERVER,
+    Pace,
     Quake3Rcon,
+    StatusResponse,
     get_status,
     parse_status_response,
     strip_colors,
+    without_direction,
 )
-from lanpilot.games.quake3.commands import parse_commands, parse_variables, reported_total
+from lanpilot.games.quake3.commands import VARIABLE, parse_commands, parse_variables, reported_total
 from lanpilot.i18n import M
 
-# Map names as they occur in practice ("q3dm17", "pro-q3dm6", "mp_crash_snow"). Everything
-# that goes into a console command is checked against this.
-MAP_NAME = re.compile(r"[A-Za-z0-9_-]{1,64}")
+# Map names as they occur in practice ("q3dm17", "pro-q3dm6", "mp_crash_snow", Medal of Honor's
+# "dm/mohdm1"). Everything that goes into a console command is checked against this.
+MAP_NAME = re.compile(r"(?:[A-Za-z0-9_-]{1,32}/){0,2}[A-Za-z0-9_-]{1,64}")
 GAME_TYPE_CODE = re.compile(r"[A-Za-z0-9_]{1,32}")
 SLOT = re.compile(r"[0-9]{1,3}", re.ASCII)
 GAME_TYPE_KEY = "gametype"  # MapRef.extra: the g_gametype value to set
@@ -74,8 +84,17 @@ MAX_MESSAGE_LENGTH = 64
 LETTER_LOSS_PATTERNS = ("g_*", "scr_*", "sv_*")
 MISSING_MAP = "Can't find map"
 # A cvar as the console prints it: "name" is:"value^7" default:"..." (Quake 3, CoD 1) or
-# "name" is: "value^7" default: "..." (CoD4X).
-CVAR_VALUE = re.compile(r'"(?P<name>[A-Za-z0-9_]{1,64})" is: ?"(?P<value>[^"]*)"')
+# "name" is: "value^7" default: "..." (CoD4X); the older and newer engines leave out the colon.
+CVAR_VALUE = re.compile(r'"(?P<name>[A-Za-z0-9_]{1,64})" is:? ?"(?P<value>[^"]*)"')
+
+# What LANPilot puts into "nextmap", which the game runs when the match is over.
+NEXT_MAP = re.compile(
+    r"(?P<before>(?:kick allbots; )?(?:g_userTimeLimit [0-9]{1,6}; )?)"
+    r"(?:g_gametype (?P<code>[A-Za-z0-9_]{1,32}); )?"
+    r"map (?P<map>[A-Za-z0-9_/-]{1,130})"
+)
+# A value of "nextmap" that can be put back: it travels between quotation marks.
+NEXT_COMMAND = re.compile(r'[^"\r\n\x00]{0,250}')
 
 
 class Quake3Connection(ConnectionSettings):
@@ -107,17 +126,19 @@ def parse_status(answer: str) -> list[StatusEntry]:
     """The player rows of ``status``.
 
     The engines differ in their columns (Quake 3: num score ping name lastmsg address qport
-    rate; CoD 1 adds guid before the name, CoD4X playerid and steamid), so the header line
-    says how many fields come before and after the name. The name itself may contain
-    spaces; the fields around it never do.
+    rate; CoD 1 adds guid before the name, CoD4X playerid and steamid; Return to Castle
+    Wolfenstein: cl score ping name address rate), so the header line says how many fields come
+    before and after the name and which one is the address. The name itself may contain spaces;
+    the fields around it never do.
     """
-    before = after = None
+    before = after = address = None
     rows: list[StatusEntry] = []
     for line in answer_lines(answer):
         words = line.split()
-        if words[:3] == ["num", "score", "ping"] and "name" in words:
+        if words[:3] in (["num", "score", "ping"], ["cl", "score", "ping"]) and "name" in words:
             before = words.index("name")
             after = len(words) - before - 1
+            address = words.index("address") - before - 1 if "address" in words[before:] else None
             if before > MAX_STATUS_COLUMNS or after > MAX_STATUS_COLUMNS:
                 before = after = None  # not a header any engine prints
             continue
@@ -138,7 +159,8 @@ def parse_status(answer: str) -> list[StatusEntry]:
                 name=strip_colors(name).strip()[:MAX_NAME_LENGTH],
                 score=_int(head[1]),
                 ping=_int(head[2]),  # "CNCT" or "ZMBI" while connecting or leaving
-                address=tail[-3] if after >= 3 else "",
+                # iortcw prints a colour code in front of the address.
+                address="" if address is None else strip_colors(tail[address]),
             )
         )
     return rows
@@ -176,6 +198,19 @@ def rotation_entries(rotation: str) -> list[tuple[str | None, str]]:
         elif word.lower() == "map" and MAP_NAME.fullmatch(following := next(words, "")):
             entries.append((code, following))
     return entries
+
+
+def bounded_rotation(value: str, most: int) -> str:
+    if len(value) > most:
+        raise CommandRejectedError(
+            M(
+                "The rotation is too long for this game's remote control ({length} of at most "
+                "{most} characters). Take out some maps, or sort the maps by game type.",
+                length=len(value),
+                most=most,
+            )
+        )
+    return value
 
 
 def rotation_text(entries: Sequence[tuple[str | None, str]], *, short: bool = False) -> str:
@@ -257,15 +292,21 @@ class Quake3FamilyAdapter(GameAdapter):
         }
     )
     connection_schema: ClassVar[type[ConnectionSettings]] = Quake3Connection
-    #: g_gametype value -> display name. The first one is used when the status names none.
+    rcon_class: ClassVar[type[Quake3Rcon]] = Quake3Rcon
+    #: g_gametype value -> display name; empty for a game that has no game types. The first one is
+    #: used when the status names none.
     game_types: ClassVar[Mapping[str, str]]
     #: Restarts: the console command, or None for "load the current map again".
     soft_restart: ClassVar[str | None] = "map_restart"
     hard_restart: ClassVar[str | None] = None
     #: The command that lists the variables.
     variable_list: ClassVar[str] = "cvarlist"
+    #: What one of its lines looks like.
+    variable_line: ClassVar[re.Pattern[str]] = VARIABLE
     #: Whether an answer in several packets lacks a letter at every border between them.
     loses_letters: ClassVar[bool] = False
+    #: What a player is named by in commands.
+    player_number: ClassVar[re.Pattern[str]] = SLOT
     #: Whether the kick command takes a reason after the slot (CoD4X).
     kick_takes_reason: ClassVar[bool] = False
     #: The password flag when getstatus names none: CoD4X sends "pswrd" only when it is 1.
@@ -273,8 +314,18 @@ class Quake3FamilyAdapter(GameAdapter):
     #: Pause between RCON commands: Quake 3, CoD 1 and WaW drop commands less than 500 ms
     #: apart (measured: 550 ms was enough, 500 ms not always).
     rcon_interval_seconds: ClassVar[float] = 0.7
+    #: How many packets the server takes at once before it wants the pause. Above 1 it counts
+    #: status queries, too.
+    rcon_burst: ClassVar[int] = 1
     #: How long to wait for more output after the last packet (there is no end marker).
     rcon_quiet_seconds: ClassVar[float] = 0.3
+    #: Medal of Honor marks the direction of every packet with a byte of its own.
+    direction_byte: ClassVar[bool] = False
+    #: The game types (g_gametype values, separated by spaces) of stock maps that are not made for
+    #: all of them. Other maps are offered with every game type.
+    map_game_types: ClassVar[Mapping[str, str]] = {}
+    #: Beginnings to ask for one by one where the list of all variables is too long to arrive.
+    variable_patterns: ClassVar[tuple[str, ...]] = ()
 
     def __init__(self, connection: ConnectionSettings) -> None:
         super().__init__(connection)
@@ -283,16 +334,18 @@ class Quake3FamilyAdapter(GameAdapter):
         self._port = connection.port
         self._password = connection.rcon_password.get_secret_value()
         self._rcon_client: Quake3Rcon | None = None
+        self._pace = Pace(self.rcon_interval_seconds, self.rcon_burst)
 
     def _rcon(self) -> Quake3Rcon:
         # Created on first use: an unusable password must not keep the status from working.
         if self._rcon_client is None:
-            self._rcon_client = Quake3Rcon(
+            self._rcon_client = self.rcon_class(
                 self._host,
                 self._port,
                 self._password,
                 quiet_seconds=self.rcon_quiet_seconds,
-                min_interval_seconds=self.rcon_interval_seconds,
+                pace=self._pace,
+                direction_byte=self.direction_byte,
             )
         return self._rcon_client
 
@@ -303,8 +356,25 @@ class Quake3FamilyAdapter(GameAdapter):
 
     # --- status ------------------------------------------------------------------------
 
+    async def _status(self) -> StatusResponse:
+        if self.rcon_burst == 1:
+            return await self._ask_status(QUERY_TIMEOUT_SECONDS)
+        # The server counts what comes from this computer, whichever program sent it, and drops
+        # what is too much without a word. A second try is worth it.
+        await self._pace.wait()
+        try:
+            return await self._ask_status(QUERY_TIMEOUT_SECONDS / 2)
+        except ServerUnreachableError:
+            await self._pace.wait()
+            return await self._ask_status(QUERY_TIMEOUT_SECONDS)
+
+    async def _ask_status(self, seconds: float) -> StatusResponse:
+        return await get_status(self._host, self._port, seconds, direction_byte=self.direction_byte)
+
     async def query(self) -> ServerStatus:
-        status = await get_status(self._host, self._port, QUERY_TIMEOUT_SECONDS)
+        return self._server_status(await self._status())
+
+    def _server_status(self, status: StatusResponse) -> ServerStatus:
         info = status.info
         map_name = info.get("mapname", "")
         code = info.get("g_gametype", "")
@@ -329,12 +399,20 @@ class Quake3FamilyAdapter(GameAdapter):
     async def _reported_maps(self) -> list[str]:
         raise NotImplementedError
 
+    def _fits(self, name: str, code: str) -> bool:
+        """Whether a map is made for a game type, as far as LANPilot knows."""
+        codes = self.map_game_types.get(name.lower())
+        return codes is None or code in codes.split()
+
     async def list_maps(self) -> Sequence[MapRef]:
         names = (await self._reported_maps())[:MAX_MAPS]
+        if not self.game_types:
+            return [MapRef(name) for name in names]
         return [
             MapRef(name, None, label, {GAME_TYPE_KEY: code})
             for code, label in self.game_types.items()
             for name in names
+            if self._fits(name, code)
         ]
 
     async def change_map(self, target: MapRef) -> None:
@@ -344,42 +422,48 @@ class Quake3FamilyAdapter(GameAdapter):
         if code is None:
             await self._load(target.key)
             return
-        previous = (await get_status(self._host, self._port, QUERY_TIMEOUT_SECONDS)).info.get(
-            "g_gametype", ""
-        )
+        previous = (await self._running()).get("g_gametype", "")
         # Latched: takes effect with the map command that follows. Also set when it is the
         # running one, which clears a value someone else left pending (not on CoD4X).
-        await self._execute(f"g_gametype {code}")
+        await self._choose_game_type(code)
         try:
             await self._load(target.key)
         except CommandRejectedError:
             if code != previous.lower() and GAME_TYPE_CODE.fullmatch(previous):
                 # Not left for the next restart. CoD4X keeps it pending nonetheless.
-                await self._execute(f"g_gametype {previous}")
+                await self._choose_game_type(previous)
             raise
-        # The map command loads the level before it answers, so the status is current. A
-        # map made without that game type falls back to another one (United Offensive's
-        # mp_sicily and Base Assault became Deathmatch).
-        running = (await get_status(self._host, self._port, QUERY_TIMEOUT_SECONDS)).info.get(
-            "g_gametype", ""
-        )
+        # The map command loads the level before it answers, so the status is current.
+        self._check_game_type((await self._running()).get("g_gametype", ""), code, target.key)
+
+    async def _choose_game_type(self, code: str) -> None:
+        """Set the game type for the map that is loaded next."""
+        await self._execute(f"g_gametype {code}")
+
+    def _check_game_type(self, running: str, code: str, key: str) -> None:
+        """A map made without that game type falls back to another one (United Offensive's
+        mp_sicily and Base Assault became Deathmatch)."""
         if running and running.lower() != code:
             raise CommandRejectedError(
                 M(
                     "The map {key} was loaded, but not as {wanted}: the server runs "
                     "{running}, probably because the map is not made for that game type.",
-                    key=target.key,
+                    key=key,
                     wanted=self.game_types[code],
                     running=self._game_type_name(running),
                 )
             )
 
     async def _load(self, name: str) -> None:
-        answer = await self._execute(f"map {name}", loads_level=True)
+        self._check_loaded(await self._execute(f"map {name}", loads_level=True), name)
+
+    def _check_loaded(self, answer: str, name: str) -> None:
         if MISSING_MAP in answer:
             raise CommandRejectedError(M("The server does not have the map {key}.", key=name))
 
     async def restart(self, mode: RestartMode) -> None:
+        if mode is RestartMode.SOFT and Capability.RESTART_SOFT not in self.capabilities:
+            raise UnsupportedError(M("{game} cannot restart", game=self.name))
         command = self.soft_restart if mode is RestartMode.SOFT else self.hard_restart
         if command is not None:
             await self._execute(command, loads_level=True)
@@ -406,12 +490,14 @@ class Quake3FamilyAdapter(GameAdapter):
         )
 
     async def list_players(self) -> Sequence[Player]:
-        return [self._player(entry) for entry in await self._entries()]
+        # A client that has just left keeps its row for some seconds, without a name.
+        entries = [item for item in await self._entries() if item.name or item.ping is not None]
+        return [self._player(entry) for entry in entries]
 
     async def _still_there(self, player: Player) -> StatusEntry:
         """The status row of ``player``. Slots are reused when players leave, so the name
         must still match before a slot number goes into a command."""
-        if not SLOT.fullmatch(player.id):
+        if not self.player_number.fullmatch(player.id):
             raise CommandRejectedError(M("This player cannot be named in a command."))
         entries = [entry for entry in await self._entries() if entry.slot == player.id]
         if len(entries) > 1:
@@ -434,6 +520,10 @@ class Quake3FamilyAdapter(GameAdapter):
 
     # --- limits and chat ---------------------------------------------------------------
 
+    def _fields(self, code: str) -> dict[str, LimitField]:
+        known = not self.game_types or code in self.game_types
+        return self._limit_fields(code) if known else {}
+
     def _limit_fields(self, code: str) -> dict[str, LimitField]:
         """The cvars behind the limits of a game type, and how they are shown."""
         raise NotImplementedError
@@ -444,12 +534,12 @@ class Quake3FamilyAdapter(GameAdapter):
         return {cvar: cvar_value(await self._execute(cvar), cvar) for cvar in cvars}
 
     async def _running(self) -> Mapping[str, str]:
-        return (await get_status(self._host, self._port, QUERY_TIMEOUT_SECONDS)).info
+        return (await self._status()).info
 
     async def read_limits(self) -> Limits:
         info = await self._running()
         code = info.get("g_gametype", "").lower()
-        fields = self._limit_fields(code) if code in self.game_types else {}
+        fields = self._fields(code)
         values: dict[str, int | None] = {}
         for cvar, text in (await self._limit_values(fields, info)).items():
             number = re.fullmatch(r"([0-9]{1,6})(?:\.0*)?", (text or "").strip())
@@ -458,8 +548,7 @@ class Quake3FamilyAdapter(GameAdapter):
         return Limits(name, tuple(fields.values()), values)
 
     async def set_limits(self, values: Mapping[str, int]) -> None:
-        code = (await self._running()).get("g_gametype", "").lower()
-        fields = self._limit_fields(code) if code in self.game_types else {}
+        fields = self._fields((await self._running()).get("g_gametype", "").lower())
         cvars = {field.key: cvar for cvar, field in fields.items()}
         if not values.keys() <= cvars.keys():
             raise CommandRejectedError(M("These limits cannot be sent to the server."))
@@ -507,15 +596,17 @@ class Quake3FamilyAdapter(GameAdapter):
         found = {item.name.lower(): item for item in parse_commands(await self._execute("cmdlist"))}
         total = 0
         # What was cut in two in the long answer is whole in one of the shorter ones.
-        for pattern in ("", *(LETTER_LOSS_PATTERNS if self.loses_letters else ())):
+        patterns = ("", *(LETTER_LOSS_PATTERNS if self.loses_letters else ()))
+        for pattern in self.variable_patterns or patterns:
             packets = await self._rcon().execute_packets(f"{self.variable_list} {pattern}".strip())
             total = max(total, reported_total(packets))
-            for item in parse_variables(packets, loses_letters=self.loses_letters):
+            for item in parse_variables(
+                packets, loses_letters=self.loses_letters, line=self.variable_line
+            ):
                 found.setdefault(item.name.lower(), item)
         variables = sum(item.variable for item in found.values())
-        return CommandList(
-            list(found.values()), complete=not self.loses_letters or variables >= total
-        )
+        partial = self.loses_letters or bool(self.variable_patterns)
+        return CommandList(list(found.values()), complete=not partial or variables >= total)
 
     # --- LAN scan ----------------------------------------------------------------------
 
@@ -544,11 +635,70 @@ class Quake3FamilyAdapter(GameAdapter):
         return found
 
 
+class NextMapRotation(Quake3FamilyAdapter):
+    """For games that run the command in ``nextmap`` when a match is over. Every map sets it to
+    ``map_restart 0``, so LANPilot names the next map after every change."""
+
+    capabilities = Quake3FamilyAdapter.capabilities | {Capability.ROTATION}
+    rotation_storage = RotationStorage.STEERED
+    rotation_scope = RotationScope.MIXED
+    #: The folder of the game's configuration, for the text that comes with the file.
+    config_folder: ClassVar[str]
+
+    async def _cvar(self, name: str) -> str:
+        value = cvar_value(await self._execute(name), name)
+        if value is None:
+            raise ProtocolError(M("The server did not tell the value of {name}.", name=name))
+        return value.strip()
+
+    async def _next_variable(self) -> str:
+        return "nextmap"
+
+    def _before_next(self, code: str | None) -> str:
+        """Commands to run before the next map is loaded, each with "; " behind it."""
+        return ""
+
+    async def read_rotation(self) -> Rotation:
+        value = await self._cvar(await self._next_variable())
+        found = NEXT_MAP.fullmatch(value)
+        if found and found["before"] != self._before_next(found["code"]):
+            found = None  # not from LANPilot, or not as it would name the map now
+        coming = self._entry_refs([(found["code"], found["map"])])[0] if found else None
+        return Rotation("", (), coming, "" if found else value)
+
+    async def set_rotation(self, maps: Sequence[MapRef], first: int = 0, source: str = "") -> None:
+        if maps:
+            ((code, name),) = self._checked_entries([maps[first]])
+            game_type = f"g_gametype {code}; " if code is not None else ""
+            value = f"{self._before_next(code)}{game_type}map {name}"
+        else:
+            value = source if NEXT_COMMAND.fullmatch(source) else ""
+        await self._execute(f'set {await self._next_variable()} "{value}"')
+
+    async def rotation_file(self, maps: Sequence[MapRef], game_type: str) -> RotationFile:
+        entries = self._checked_entries(maps)
+        lines = []
+        for number, (code, name) in enumerate(entries, 1):
+            following = number % len(entries) + 1
+            mode = f"g_gametype {code}; " if code is not None else ""
+            lines.append(f'set m{number} "{mode}map {name}; set nextmap vstr m{following}"')
+        return RotationFile(
+            "maprotation.cfg",
+            "\n".join([*lines, "vstr m1"]) + "\n",
+            M(
+                "Put this file next to server.cfg (in {folder}) and end server.cfg with "
+                "'exec maprotation.cfg' in place of its own map command.",
+                folder=self.config_folder,
+            ),
+        )
+
+
 class IpBanAdapter(Quake3FamilyAdapter):
     """For engines whose game code filters addresses: ``BAN`` is ``addip`` and a kick. The
     ban lives in the ``g_banIPs`` cvar, so it lasts until the server is restarted."""
 
     capabilities = Quake3FamilyAdapter.capabilities | {Capability.BAN}
+    ban_command: ClassVar[str] = "addip"
 
     async def ban(self, player: Player, reason: str = "") -> None:
         entry = await self._still_there(player)
@@ -557,14 +707,16 @@ class IpBanAdapter(Quake3FamilyAdapter):
             raise CommandRejectedError(
                 M("The server did not report this player's IP address, so it cannot ban it.")
             )
-        await self._execute(f"addip {address}")
+        await self._execute(f"{self.ban_command} {address}")
         await self._execute(self._kick_command(entry.slot, reason))
 
 
 # --- discovery: one getstatus broadcast for all games of the family ----------------------
 
-# The in-game LAN browsers ask the first four ports from the default one.
-SCAN_PORTS = (*range(27960, 27964), *range(28960, 28964))
+# The in-game LAN browsers ask the first four ports from the default one. 20100: Soldier of
+# Fortune II; the others: Quake 3 and the Wolfenstein games, Call of Duty.
+SCAN_PORTS = (*range(20100, 20104), *range(27960, 27964), *range(28960, 28964))
+MOHAA_SCAN_PORTS = tuple(range(12203, 12207))  # with the byte for the direction
 _scans: dict[
     tuple[tuple[IPv4Network, ...], float],
     asyncio.Task[list[tuple[str, int, dict[str, str]]]],
@@ -589,10 +741,11 @@ async def _find_servers(
     networks: Sequence[IPv4Network], wait: float
 ) -> list[tuple[str, int, dict[str, str]]]:
     packets = [(HEADER + b"getstatus\n", port) for port in SCAN_PORTS]
+    packets += [(HEADER + TO_SERVER + b"getstatus\n", port) for port in MOHAA_SCAN_PORTS]
     found: dict[tuple[str, int], dict[str, str]] = {}
     for reply in await discovery.broadcast(networks, packets, wait):
         try:
-            status = parse_status_response(reply.data)
+            status = parse_status_response(without_direction(reply.data))
         except ProtocolError:
             continue  # not a status answer
         found.setdefault((reply.host, reply.port), status.info)

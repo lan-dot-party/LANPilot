@@ -126,11 +126,18 @@ Accepted, and what the operator can do about them:
 
 | Risk | What helps |
 |---|---|
-| Game-server passwords travel in clear text | a separate network for LANPilot and the game servers' admin ports; a password per server |
+| Game-server passwords travel in clear text (not to QuakeWorld and Xonotic) | a separate network for LANPilot and the game servers' admin ports; a password per server |
+| The certificate of a Satisfactory server is its own and not checked: somebody who can pose as the server gets its admin password | the same separate network |
 | Plain HTTP between browsers and LANPilot | HTTPS through the reverse proxy |
 | A hostile player on UT99 can make the player list unusable (it is refused, not guessed) | kick through the game's own WebAdmin or console |
 | UT3 discovery shares UDP 14001 for the scan's wait (2 s); unicast datagrams to a UT3 server on the same host land on LANPilot during that time | run UT3 servers on another host |
 | Quake 3 and Call of Duty 1, UO, 2 and World at War accept one RCON packet per 500 ms from anyone, wrong passwords included, so whoever floods the game port with RCON packets keeps LANPilot's commands from being answered ("The server did not answer") | find and remove the sender; the status (`getstatus`) keeps working |
+| ET: Legacy and Return to Castle Wolfenstein (iortcw) answer about ten packets at once and then one per second to every address, status queries included; other programs on LANPilot's host that ask the same server use that up, too | LANPilot keeps to the limit and asks a second time for the status; let only one program poll the server |
+| Xonotic answers one status query per second to an address; another program on LANPilot's host that asks the same server takes the answer away | LANPilot asks up to three times; let only one program poll the server |
+| QuakeWorld (MVDSV) refuses commands of everybody when somebody floods it with RCON packets (`sv_rconlim`), in the words of a wrong password | LANPilot tries twice, then the server has to be edited or tested again; find and remove the sender |
+| Quake Live's console is open to everybody when its password stands only in the configuration file, and its log contains the password; a second program on the console can make the server hang | LANPilot refuses such a server and says why; put the password into the start parameters, treat the log as secret, and give the password to LANPilot only |
+| A map in Quake II's `sv_maplist` that the server does not have hangs it | LANPilot offers only maps it knows from its catalogue, the server's folder or the server's own list |
+| A map in `sv_maplist` that Medal of Honor's server does not have stops it until it is restarted | LANPilot offers only maps it knows from its catalogue or the server's own list |
 | ElDewrito answers RCON commands without a request id; with `Server.SendChatToRconClients` or `Server.RconConsoleOutputEnabled` switched on, pushed chat or console lines would be taken for answers | leave both off (the default) |
 | GoldSrc servers (HLDS: CS 1.6, Half-Life and its mods) write every RCON command with the password to their console and log | treat the game server's console and log files as secret; a separate RCON password per server |
 | After a refused password, editing or re-testing the server, or a restart, sends it once more | correct the password before testing again |

@@ -28,8 +28,9 @@ T = TypeVar("T")
 
 # Upper bounds for one broadcast: a LAN party has a few dozen servers, not thousands.
 MAX_REPLIES = 1024
-# Answers kept per host: one host sending many must not crowd out the others.
-MAX_REPLIES_PER_HOST = 8
+# Answers kept per host: one host sending many must not crowd out the others. A host may well run a
+# dozen Valve servers, and each of them answers on its own port.
+MAX_REPLIES_PER_HOST = 32
 # Follow-up queries to the servers that answered: how many at once, and how long each.
 FOLLOW_UP_CONCURRENCY = 32
 FOLLOW_UP_SECONDS = 5.0
@@ -123,7 +124,11 @@ async def broadcast(
         for payload, port in packets:
             for target in targets(networks):
                 try:
-                    transport.sendto(payload, (target, port))
+                    if payload:
+                        transport.sendto(payload, (target, port))
+                    else:
+                        # asyncio drops empty datagrams before Python 3.13.
+                        sock.sendto(payload, (target, port))
                 except OSError as exc:  # e.g. no route to a configured network
                     logger.debug("cannot send to %s:%d: %s", target, port, exc)
         await asyncio.sleep(wait)

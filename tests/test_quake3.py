@@ -56,14 +56,26 @@ from lanpilot.games.quake3.common import (
     rotation_maps,
     safe_message,
 )
+from lanpilot.games.quake3.medalofhonor import MedalOfHonorAdapter
 from lanpilot.games.quake3.quake3 import Quake3ArenaAdapter
+from lanpilot.games.quake3.sof2 import SoldierOfFortune2Adapter
+from lanpilot.games.quake3.wolfenstein import (
+    CastleWolfensteinAdapter,
+    EnemyTerritoryAdapter,
+    ETLegacyAdapter,
+)
 from lanpilot.testing.contract import check_adapter
 from lanpilot.testing.quake3 import (
     CALL_OF_DUTY,
     CALL_OF_DUTY_2,
     COD4X,
+    ENEMY_TERRITORY,
+    ET_LEGACY,
+    MEDAL_OF_HONOR,
     QUAKE3,
+    SOF2,
     UNITED_OFFENSIVE,
+    WOLFENSTEIN,
     WORLD_AT_WAR,
     Flavour,
     Quake3Simulator,
@@ -78,6 +90,11 @@ ADAPTERS: dict[str, type[Quake3FamilyAdapter]] = {
     "cod2": CallOfDuty2Adapter,
     "cod4": CallOfDuty4Adapter,
     "codwaw": CallOfDutyWorldAtWarAdapter,
+    "rtcw": CastleWolfensteinAdapter,
+    "et": EnemyTerritoryAdapter,
+    "etlegacy": ETLegacyAdapter,
+    "sof2": SoldierOfFortune2Adapter,
+    "mohaa": MedalOfHonorAdapter,
 }
 FLAVOURS = {
     "q3a": QUAKE3,
@@ -86,7 +103,16 @@ FLAVOURS = {
     "cod2": CALL_OF_DUTY_2,
     "cod4": COD4X,
     "codwaw": WORLD_AT_WAR,
+    "rtcw": WOLFENSTEIN,
+    "et": ENEMY_TERRITORY,
+    "etlegacy": ET_LEGACY,
+    "sof2": SOF2,
+    "mohaa": MEDAL_OF_HONOR,
 }
+FLAVOURS_NEW = [WOLFENSTEIN, ENEMY_TERRITORY, ET_LEGACY, SOF2, MEDAL_OF_HONOR]
+BAN_GAMES = {"q3a", "rtcw", "et", "etlegacy", "sof2"}
+#: Games with a leaky bucket that counts status queries, too: the real one is 1 s per packet.
+BUCKET_SECONDS = 0.05
 
 
 @pytest.fixture(autouse=True)
@@ -94,13 +120,16 @@ def fast_rate_limit(monkeypatch: pytest.MonkeyPatch) -> None:
     # The real limit is 500 ms (the simulator's default); tests keep the ratio, not the wait.
     monkeypatch.setattr(Quake3FamilyAdapter, "rcon_quiet_seconds", 0.05)
     for adapter_class in ADAPTERS.values():
-        if adapter_class.rcon_interval_seconds:
+        if adapter_class.rcon_burst > 1:  # the server's 1 s becomes 50 ms, the adapter's 1.1 s too
+            monkeypatch.setattr(adapter_class, "rcon_interval_seconds", BUCKET_SECONDS * 1.1)
+        elif adapter_class.rcon_interval_seconds:
             monkeypatch.setattr(adapter_class, "rcon_interval_seconds", 0.06)
 
 
 async def simulator(flavour: Flavour, **options: object) -> Quake3Simulator:
     server = Quake3Simulator(flavour, password=PASSWORD, **options)  # type: ignore[arg-type]
     server.rate_limit_seconds = 0.05
+    server.bucket_seconds = BUCKET_SECONDS
     await server.start()
     return server
 
@@ -137,6 +166,7 @@ def rcon(server: Quake3Simulator, password: str = PASSWORD, interval: float = 0.
         first_answer_seconds=0.5,
         quiet_seconds=0.05,
         min_interval_seconds=interval,
+        direction_byte=server.flavour.direction_byte,
     )
 
 
@@ -283,8 +313,8 @@ async def test_without_the_interval_quake3_drops_commands(q3: Quake3Simulator) -
 
 @pytest.mark.parametrize(
     "flavour",
-    [QUAKE3, CALL_OF_DUTY_2, COD4X, WORLD_AT_WAR],
-    ids=["quake3", "cod2", "cod4x", "world-at-war"],
+    [QUAKE3, CALL_OF_DUTY_2, COD4X, WORLD_AT_WAR, *FLAVOURS_NEW],
+    ids=["quake3", "cod2", "cod4x", "world-at-war", "rtcw", "et", "etlegacy", "sof2", "mohaa"],
 )
 async def test_wrong_password_is_sent_only_once(flavour: Flavour) -> None:
     server = await simulator(flavour)
@@ -426,7 +456,9 @@ async def test_status_is_read_without_password(game: tuple[str, Quake3Simulator]
     assert (status.name, status.players, status.max_players) == ("Simulated Server", 3, 16)
     assert status.map == MapRef(server.maps[0])
     assert status.game_type == ADAPTERS[adapter_id].game_types[server.flavour.game_types[0]]
-    assert status.password_protected is False
+    # RTCW and Medal of Honor send no password key at all.
+    flagged = bool(server.flavour.needpass_key or ADAPTERS[adapter_id].open_without_flag)
+    assert status.password_protected is (False if flagged else None)
     assert server.bad_passwords == 0
 
 
@@ -441,8 +473,17 @@ async def test_maps_are_listed_once_per_game_type(game: tuple[str, Quake3Simulat
         assert keys == [*catalog.load().keys(adapter_id), "mp_custom_dust"]
         assert "sv_mapRotation" in server.commands
     else:
-        assert keys == server.maps
-    assert len(maps) == len(keys) * len(adapter_class.game_types)
+        assert sorted(keys) == sorted(server.maps)  # a game type's maps come in its order
+    # Stock maps that are not made for every game type are offered with theirs only.
+    fitting = {
+        (key, code)
+        for key in keys
+        for code in adapter_class.game_types
+        if (key.startswith("obj/") == (code == "4") if adapter_id == "mohaa" else True)
+        and code in adapter_class.map_game_types.get(key, code).split()
+    }
+    assert {(item.key, item.extra[GAME_TYPE_KEY]) for item in maps} == fitting
+    assert len(maps) == len(fitting)
     assert {(item.game_type, item.extra[GAME_TYPE_KEY]) for item in maps} == {
         (name, code) for code, name in adapter_class.game_types.items()
     }
@@ -452,16 +493,19 @@ async def test_map_change_sets_the_game_type(game: tuple[str, Quake3Simulator]) 
     adapter_id, server = game
     server.clients = [client for client in server.clients if not client.bot]
     code = server.flavour.game_types[-1]
+    key = server.maps[1]
+    if adapter_id == "mohaa":  # the last game type needs a map of the folder obj
+        key = "obj/obj_team1"
     game_adapter = adapter(adapter_id, server)
-    target = MapRef(server.maps[1], None, None, {GAME_TYPE_KEY: code})
+    target = MapRef(key, None, None, {GAME_TYPE_KEY: code})
 
     await game_adapter.change_map(target)
 
     status = await game_adapter.query()
-    assert status.map == MapRef(server.maps[1])
+    assert status.map == MapRef(key)
     assert status.game_type == ADAPTERS[adapter_id].game_types[code]
     commands = [command for command in server.commands if command != "status"]
-    assert commands == [f"g_gametype {code}", f"map {server.maps[1]}"]
+    assert commands == [f"g_gametype {code}", f"map {key}"]
 
 
 async def test_failed_change_does_not_leave_the_game_type_pending(q3: Quake3Simulator) -> None:
@@ -546,7 +590,7 @@ async def test_players_and_kick(game: tuple[str, Quake3Simulator]) -> None:
     adapter_id, server = game
     game_adapter = adapter(adapter_id, server)
     players = await game_adapter.list_players()
-    can_ban = adapter_id == "q3a"
+    can_ban = adapter_id in BAN_GAMES
     assert [(p.id, p.name, p.score, p.ping, p.bot, p.can_kick, p.can_ban) for p in players] == [
         ("0", "Ada", 12, 24, False, True, can_ban),
         ("1", "Sarge", 3, None, True, True, False),
@@ -555,7 +599,7 @@ async def test_players_and_kick(game: tuple[str, Quake3Simulator]) -> None:
 
     await game_adapter.kick(players[1], "bye; quit")
 
-    reason = "bye quit" if adapter_id == "cod4" else ""
+    reason = "bye quit" if adapter_id in ("cod4", "sof2") else ""
     assert server.kicks == [(1, reason)]
     assert server.commands[-1] == f"clientkick 1 {reason}".rstrip()
     assert await game_adapter.console("echo hello") == "hello \n"
@@ -762,7 +806,11 @@ async def test_unreachable_server(q3: Quake3Simulator) -> None:
 
 async def test_discovery_finds_each_game_once(monkeypatch: pytest.MonkeyPatch) -> None:
     servers = [await simulator(flavour) for flavour in FLAVOURS.values()]
-    monkeypatch.setattr(common, "SCAN_PORTS", tuple(s.port for s in servers))
+    plain = [s.port for s in servers if not s.flavour.direction_byte]
+    monkeypatch.setattr(common, "SCAN_PORTS", tuple(plain))
+    monkeypatch.setattr(
+        common, "MOHAA_SCAN_PORTS", tuple(s.port for s in servers if s.flavour.direction_byte)
+    )
     networks = [IPv4Network("127.0.0.1/32")]
 
     found = {

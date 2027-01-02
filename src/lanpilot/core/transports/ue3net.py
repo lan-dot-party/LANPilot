@@ -422,11 +422,17 @@ class _Sent:
 
 class Ue3Connection(asyncio.DatagramProtocol):
     """One connection to one server. ``connect()`` once, then ``call()`` as often as needed,
-    ``close()`` at the end; a connection that ended cannot be used again."""
+    ``close()`` at the end; a connection that ended cannot be used again. What Unreal
+    Engine 4 does differently is in ``ue4net``."""
+
+    packet_header_bits = PACKET_HEADER_BITS
+    bunch_header_bits = BUNCH_HEADER_BITS
+    ack_bits = ACK_BITS
+    end_marks = 1
 
     def __init__(
         self,
-        dialect: Dialect,
+        dialect: Dialect | None,
         listener: ChannelListener,
         *,
         timeout_seconds: float = 5.0,
@@ -488,8 +494,7 @@ class Ue3Connection(asyncio.DatagramProtocol):
             raise ServerUnreachableError(M("The game server's address cannot be used.")) from exc
         self._last_received = loop.time()
         self._tick()
-        # The byte is the client's platform: 0 is a PC.
-        self._control(Message.HANDSHAKE_START, BitWriter().bits(0, 8), opens=True)
+        self._greet()
         try:
             async with asyncio.timeout(self._timeout):
                 welcome = await self._welcome
@@ -501,9 +506,13 @@ class Ue3Connection(asyncio.DatagramProtocol):
             raise
         return welcome
 
+    def _greet(self) -> None:
+        # The byte is the client's platform: 0 is a PC.
+        self._control(Message.HANDSHAKE_START, BitWriter().bits(0, 8), opens=True)
+
     def call(self, channel: int, payload: BitWriter) -> None:
         """Send ``payload`` reliably on the channel of a replicated object."""
-        if payload.length > MAX_PAYLOAD_BITS:
+        if payload.length > MAX_BUNCH_BITS - self.packet_header_bits - self.bunch_header_bits:
             raise CommandRejectedError(M("The command is too long for the game's protocol."))
         self._raise_if_dead()
         if channel not in self._open:
@@ -527,13 +536,14 @@ class Ue3Connection(asyncio.DatagramProtocol):
         """Wait until the server has acknowledged everything that was sent."""
         return await self.wait_for(lambda: not self._waiting and not self._unacknowledged, seconds)
 
-    async def close(self) -> None:
-        """Say goodbye, so the server frees the place at once, and release the socket."""
+    async def close(self, patience: float = GOODBYE_SECONDS) -> None:
+        """Say goodbye, so the server frees the place at once, and release the socket. Waits
+        up to ``patience`` seconds for the server to have noticed."""
         if self.alive and self._received_sequence:  # else nobody answered yet
             self._resend = min(self._resend, GOODBYE_RESEND_SECONDS)
             self._queue(0, CONTROL_TYPE, BitWriter(), closes=True)
             with contextlib.suppress(AdapterError):
-                await self.flushed(GOODBYE_SECONDS)
+                await self.flushed(patience)
         self._drop()
 
     # --- asyncio -----------------------------------------------------------------------
@@ -585,7 +595,12 @@ class Ue3Connection(asyncio.DatagramProtocol):
                 acknowledged.append(reader.below(PACKET_NUMBERS))
             else:
                 bunches.append(self._read_bunch(reader))
-        # Only a packet that could be read to its end counts.
+        self._arrived(number, acknowledged)
+        for bunch in bunches:
+            self._accept(bunch)
+
+    def _arrived(self, number: int, acknowledged: list[int]) -> None:
+        """A packet could be read to its end: only then it counts."""
         self._last_received = asyncio.get_running_loop().time()
         for packet in acknowledged:
             self._unacknowledged.pop(packet, None)
@@ -594,8 +609,6 @@ class Ue3Connection(asyncio.DatagramProtocol):
             self._flush_timer = asyncio.get_running_loop().call_later(
                 ACK_DELAY_SECONDS, self._flush
             )
-        for bunch in bunches:
-            self._accept(bunch)
 
     @staticmethod
     def _read_bunch(reader: BitReader) -> Bunch:
@@ -667,7 +680,7 @@ class Ue3Connection(asyncio.DatagramProtocol):
                     challenge = reader.int32()
                     # Every packet from now on starts with the upper three bytes.
                     self._session = struct.pack(">i", challenge)[:3]
-                    answer = checksum(self._dialect.handshake_text % challenge)
+                    answer = checksum(self._identity.handshake_text % challenge)
                     self._control(Message.HANDSHAKE_RESPONSE, BitWriter().int32(answer))
                 case Message.HANDSHAKE_COMPLETE:
                     self._control(Message.HELLO, self._hello())
@@ -695,8 +708,13 @@ class Ue3Connection(asyncio.DatagramProtocol):
                     # read. The server sends them only when it changes the map or closes.
                     return
 
+    @property
+    def _identity(self) -> Dialect:
+        assert self._dialect is not None  # noqa: S101 - only Unreal Engine 4 has none
+        return self._dialect
+
     def _hello(self) -> BitWriter:
-        dialect = self._dialect
+        dialect = self._identity
         writer = BitWriter().int32(dialect.oldest_version).int32(dialect.engine_version)
         writer.int32(0)  # no Steam authentication
         for word in struct.unpack(">4I", dialect.game_id.bytes):
@@ -742,14 +760,20 @@ class Ue3Connection(asyncio.DatagramProtocol):
             return
         sequence = self._sent_sequence.get(channel, 0) + 1
         self._sent_sequence[channel] = sequence
+        bunch = self._header(channel, channel_type, sequence, opens, closes)
+        self._waiting.append(bunch.below(payload.length, MAX_BUNCH_BITS).append(payload))
+        if self._flush_timer is None:
+            self._flush_timer = asyncio.get_running_loop().call_soon(self._flush)
+
+    def _header(
+        self, channel: int, channel_type: int, sequence: int, opens: bool, closes: bool
+    ) -> BitWriter:
+        """What a reliable bunch starts with, up to the length of its payload."""
         bunch = BitWriter().bit(opens or closes)
         if opens or closes:
             bunch.bit(opens).bit(closes)
         bunch.bit(True).below(channel, CHANNELS).below(sequence % SEQUENCES, SEQUENCES)
-        bunch.below(channel_type, CHANNEL_TYPES).below(payload.length, MAX_BUNCH_BITS)
-        self._waiting.append(bunch.append(payload))
-        if self._flush_timer is None:
-            self._flush_timer = asyncio.get_running_loop().call_soon(self._flush)
+        return bunch.below(channel_type, CHANNEL_TYPES)
 
     def _may_send(self) -> bool:
         oldest = min((sent.first for sent in self._unacknowledged.values()), default=self._next)
@@ -759,10 +783,10 @@ class Ue3Connection(asyncio.DatagramProtocol):
         """Send waiting acknowledgements and bunches, as many per packet as fit."""
         self._flush_timer = None
         while self.alive and (self._acks or self._may_send()):
-            room = MAX_PACKET_BYTES * 8 - PACKET_HEADER_BITS
-            count = min(len(self._acks), room // ACK_BITS)
+            room = MAX_PACKET_BYTES * 8 - self.packet_header_bits
+            count = min(len(self._acks), room // self.ack_bits)
             acks, self._acks = self._acks[:count], self._acks[count:]
-            room -= count * ACK_BITS
+            room -= count * self.ack_bits
             first, bunches = self._next, []
             while self._may_send() and self._waiting[0].length < room:
                 bunches.append(self._waiting.popleft())
@@ -774,17 +798,20 @@ class Ue3Connection(asyncio.DatagramProtocol):
     def _send(self, acks: list[int], sent: _Sent | None) -> None:
         if self._transport is None:
             return
-        packet = BitWriter().raw(self._session).below(self._packet, PACKET_NUMBERS)
-        for number in acks:
-            packet.bit(True).below(number, PACKET_NUMBERS)
+        packet = self._packet_start(acks)
         if sent is not None:
             for bunch in sent.bunches:
                 packet.bit(False).append(bunch)
             self._unacknowledged[self._packet] = sent
-        packet.bit(True)  # marks the end
         self._packet = (self._packet + 1) % PACKET_NUMBERS
         self._last_sent = asyncio.get_running_loop().time()
-        self._transport.sendto(packet.to_bytes())
+        self._transport.sendto(packet.bits(-1, self.end_marks).to_bytes())
+
+    def _packet_start(self, acks: list[int]) -> BitWriter:
+        packet = BitWriter().raw(self._session).below(self._packet, PACKET_NUMBERS)
+        for number in acks:
+            packet.bit(True).below(number, PACKET_NUMBERS)
+        return packet
 
     def _tick(self) -> None:
         """Repeat what was not acknowledged, keep the connection alive, notice its end."""

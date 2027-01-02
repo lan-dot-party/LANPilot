@@ -241,9 +241,9 @@ class GameTracker(ImageSource):
 
     async def find(self, fetcher: Fetcher, lookup: Mapping[str, str], ref: MapRef) -> str | None:
         slug = lookup.get("gametracker")
-        if not slug or not SAFE_KEY.fullmatch(slug) or not SAFE_KEY.fullmatch(ref.key):
+        key = re.sub(r"^(dm|obj)/", r"\1_", ref.key.lower())  # Medal of Honor: dm/mohdm1
+        if not slug or not SAFE_KEY.fullmatch(slug) or not SAFE_KEY.fullmatch(key):
             return None
-        key = ref.key.lower()
         return f"https://image.gametracker.com/images/maps/160x120/{slug}/{key}.jpg"
 
 

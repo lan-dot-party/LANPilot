@@ -120,6 +120,21 @@ def test_old_goldsrc_layout() -> None:
     assert (info.players, info.max_players, info.bots, info.password) == (5, 20, 2, False)
 
 
+async def test_a_server_from_before_steam_is_asked_with_the_older_query() -> None:
+    # As a Counter-Strike 1.5 server sent it (name changed).
+    answer = bytes.fromhex("ffffffff6d") + (
+        b"0.0.0.0:27015\x00Old LAN\x00de_dust2\x00cstrike\x00CounterStrike\x00\x01\x10.dl\x00"
+        b"\x01www.counter-strike.net\x00\x00\x00\x01\x00\x00\x00\x00\x9e\xf7\x0a\x00\x01\x00\x00"
+    )
+    transport, _, port = await serve(lambda data: [answer] if data == HEADER + b"details\n" else [])
+    try:
+        info = await a2s.query_info("127.0.0.1", port, 1.0, a2s.DETAILS_QUERY)
+    finally:
+        transport.close()
+    assert (info.name, info.folder, info.app_id, info.protocol) == ("Old LAN", "cstrike", None, 46)
+    assert (info.players, info.max_players, info.bots, info.password) == (1, 16, 0, False)
+
+
 async def test_split_and_compressed_answers_are_refused_without_inflating() -> None:
     bomb = bz2.compress(b"\x00" * 50_000_000)  # a few kilobytes that inflate to 50 MB
     split = (
@@ -170,3 +185,55 @@ async def test_silence_ends_at_the_deadline() -> None:
 def test_malformed_answers_raise_protocol_errors(packet: bytes) -> None:
     with pytest.raises(ProtocolError):
         a2s.parse_info(packet)
+
+
+RULES_ANSWER = (
+    HEADER
+    + b"E"
+    + struct.pack("<h", 2)
+    + text("GameMode_s")
+    + text("PVP")
+    + text("P2PPORT")
+    + text("7971")
+)
+
+
+async def test_rules_are_parsed_after_a_challenge() -> None:
+    def answer(data: bytes) -> list[bytes]:
+        if data == a2s.RULES_QUERY + b"\xff\xff\xff\xff":
+            return [HEADER + b"A" + b"\x01\x02\x03\x04"]
+        assert data == a2s.RULES_QUERY + b"\x01\x02\x03\x04"
+        return [RULES_ANSWER]
+
+    transport, server, port = await serve(answer)
+    try:
+        rules = await a2s.query_rules("127.0.0.1", port, 1.0)
+    finally:
+        transport.close()
+    assert len(server.received) == 2
+    assert rules == {"GameMode_s": "PVP", "P2PPORT": "7971"}
+
+
+@pytest.mark.parametrize(
+    "packet",
+    [
+        RULES_ANSWER[:-3],  # inside the last text
+        RULES_ANSWER[:9],  # inside the first text
+        HEADER + b"E" + struct.pack("<h", 3) + RULES_ANSWER[7:],  # one pair fewer than counted
+        HEADER + b"E\x00",  # too short
+        HEADER + b"I" + RULES_ANSWER[5:],  # another answer type
+    ],
+)
+def test_malformed_rules_raise_protocol_errors(packet: bytes) -> None:
+    with pytest.raises(ProtocolError):
+        a2s.parse_rules(packet)
+
+
+async def test_split_rules_are_refused() -> None:
+    split = b"\xfe\xff\xff\xff" + struct.pack("<IBBH", 0x80000001, 2, 0, 1248) + RULES_ANSWER
+    transport, _, port = await serve(lambda data: [split])
+    try:
+        with pytest.raises(ProtocolError, match="split"):
+            await a2s.query_rules("127.0.0.1", port, 1.0)
+    finally:
+        transport.close()

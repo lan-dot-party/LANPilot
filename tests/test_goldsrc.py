@@ -27,6 +27,7 @@ from lanpilot.games.counterstrike.goldsrc import (
     parse_stats,
     parse_status,
 )
+from lanpilot.games.valve import goldsrc
 from lanpilot.games.valve.common import safe_message
 from lanpilot.testing.contract import check_adapter
 from lanpilot.testing.goldsrc import GoldSrcSimulator
@@ -81,6 +82,31 @@ def test_fragments_are_reassembled_even_out_of_order() -> None:
     text = printed_text(packets)
     assert text.startswith("CVar List\n") and text.endswith("\nend\nmore\n")
     assert len(text) == len("CVar List\n") + 3000 + len("\nend\nmore\n")
+
+
+def test_fragments_of_sven_coop_have_two_numbering_bytes() -> None:
+    whole = b"\xff\xff\xff\xfflMap List\n" + b"x" * 3000 + b"\nend\n\x00\x00"
+    fragments = [
+        b"\xfe\xff\xff\xff\x04\x00\x00\x00" + bytes([3, index]) + whole[start : start + 1390]
+        for index, start in enumerate(range(0, len(whole), 1390))
+    ]
+    assert len(fragments) == 3
+
+    text = printed_text(assemble([fragments[2], fragments[0], fragments[1]]))
+
+    assert text == "Map List\n" + "x" * 3000 + "\nend\n"
+    assert printed_text(assemble(fragments[:2])) == ""
+
+
+async def test_the_map_list_waits_for_a_slow_server(
+    server: GoldSrcSimulator, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The server reads every map file for the list; half a second passed between two packets."""
+    monkeypatch.setattr(goldsrc, "MAP_LIST_QUIET_SECONDS", 1.0)
+    server.pause_seconds = 0.5
+    server.maps = [f"de_map_with_a_name_{n}" for n in range(100)]
+
+    assert len(await adapter(server).list_maps()) == 100
 
 
 def test_incomplete_fragments_and_foreign_packets_are_dropped() -> None:

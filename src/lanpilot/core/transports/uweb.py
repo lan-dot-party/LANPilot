@@ -1,4 +1,5 @@
-"""UWeb: the web administration of Unreal Engine servers (UT99, UT2003, UT2004, UT3).
+"""UWeb: the web administration of Unreal Engine servers (UT99, UT2003, UT2004, UT3, Killing
+Floor 2).
 
 The protocol, as measured against UT2004 build 3369 (see docs/games/unreal-tournament.md):
 
@@ -74,6 +75,8 @@ class Page:
     checked: dict[str, list[str]] = field(default_factory=dict)
     # Definition lists: <dt> text -> the text pieces of its <dd> (UT3's status page).
     definitions: dict[str, list[str]] = field(default_factory=dict)
+    # ... and the ``title`` of the <dd>, where Killing Floor 2 keeps what the text stands for.
+    titles: dict[str, str] = field(default_factory=dict)
     # Tables, each a list of rows, in the order they end (a nested table comes before the
     # table around it). A cell spanning several columns is followed by empty cells, so the
     # cells of every row line up with the header row.
@@ -121,6 +124,7 @@ class _FormParser(_BoundedParser):
         self._term: list[str] | None = None  # text of the current <dt>
         self._last_term = ""
         self._detail: list[str] | None = None  # text pieces of the current <dd>
+        self._detail_title: str | None = None
         # One entry per open <table>: its open row and the open cell's text pieces.
         self._tables: list[_Table] = []
 
@@ -139,6 +143,7 @@ class _FormParser(_BoundedParser):
             self._term = []
         elif tag == "dd":
             self._detail = []
+            self._detail_title = values.get("title")
         elif tag == "table":
             if len(self._tables) >= MAX_TABLE_DEPTH:
                 raise _TooComplexError
@@ -183,6 +188,8 @@ class _FormParser(_BoundedParser):
         elif tag == "dd" and self._detail is not None:
             if self._last_term:
                 self.page.definitions[self._last_term] = self._detail
+                if self._detail_title:
+                    self.page.titles[self._last_term] = self._detail_title
             self._detail = None
         elif tag == "option":
             self._finish_option()

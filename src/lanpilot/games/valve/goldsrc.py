@@ -36,6 +36,7 @@ from lanpilot.core.adapters import (
     UnsupportedError,
     answer_lines,
 )
+from lanpilot.core.transports import a2s
 from lanpilot.core.transports.goldsrc_rcon import GoldSrcRcon
 from lanpilot.games.valve.commands import parse_goldsrc_lists
 from lanpilot.games.valve.common import (
@@ -61,6 +62,7 @@ from lanpilot.i18n import M
 __all__ = [
     "GoldSrcAdapter",
     "GoldSrcConnection",
+    "GoldSrcEngine",
     "parse_maps",
     "parse_stats",
     "parse_status",
@@ -76,7 +78,7 @@ STATUS_PLAYER = re.compile(
     re.ASCII,  # user ids go into commands: no other digits than 0-9
 )
 
-GOLDSRC_CAPABILITIES = frozenset(
+ENGINE_CAPABILITIES = frozenset(
     {
         Capability.STATUS,
         Capability.MAP_LIST,
@@ -89,11 +91,10 @@ GOLDSRC_CAPABILITIES = frozenset(
         Capability.CONSOLE,
         Capability.COMMAND_LIST,
         Capability.DISCOVER,
-        Capability.LIMITS,
         Capability.CHAT,
-        Capability.ROTATION,
     }
 )
+GOLDSRC_CAPABILITIES = ENGINE_CAPABILITIES | {Capability.LIMITS, Capability.ROTATION}
 
 
 # In the answer to "user 5", one setting per line: "model               urban".
@@ -107,10 +108,14 @@ COUNTER_STRIKE_MODELS: Mapping[str, str] = {
 MAPCYCLE = "mapcycle.txt"
 MOTD = "motd.txt"
 MOTD_PREFIX = "motd:"  # before the text in the answer to "motd"
+ILLEGAL_NAME = "contains illegal characters"  # what ReHLDS says about every plain file name
 CYCLE_FILE = re.compile(r"(?P<dots>(?:\./)*)(?P<name>[A-Za-z0-9_][A-Za-z0-9_-]*\.txt)")
 # What may go back into a file as it was: nothing the console would take for a command's end.
 PLAIN_LINE = re.compile(r"[A-Za-z0-9 \t_.,:/()'!?+=*#&<>-]*")
 MAX_DOTS = 40
+# "maps *" reads the head of every map file. On a busy host half a second passed between two parts
+# of the answer (docs/games/valve.md), and LANPilot took the first part for the whole list.
+MAP_LIST_QUIET_SECONDS = 1.5
 
 
 class GoldSrcConnection(ConnectionSettings):
@@ -121,19 +126,18 @@ class GoldSrcConnection(ConnectionSettings):
     )
 
 
-class GoldSrcAdapter(
-    DiscoverValve, RconPlayerControl, RconLimits, RconChat, RconCommands, GameAdapter
-):
-    """A GoldSrc game. Not registered itself; a game sets ``id``, ``name``, ``family``,
-    ``image_lookup`` and, if it can restart a round, ``soft_restart_command`` together
-    with ``Capability.RESTART_SOFT``."""
+class GoldSrcEngine(DiscoverValve, RconPlayerControl, RconChat, RconCommands, GameAdapter):
+    """What the engine itself can do in every GoldSrc game. Not registered itself; a game sets
+    ``id``, ``name``, ``family``, ``image_lookup`` and, if it can restart a round,
+    ``soft_restart_command`` together with ``Capability.RESTART_SOFT``."""
 
-    capabilities = GOLDSRC_CAPABILITIES
+    capabilities = ENGINE_CAPABILITIES
     unplayable_maps = UNPLAYABLE
     connection_schema = GoldSrcConnection
-    rotation_storage = RotationStorage.FILE
     #: The command that restarts the round or match; ``None`` when the game has none.
     soft_restart_command: ClassVar[str | None] = None
+    #: What the server answers with its status.
+    status_query: ClassVar[bytes] = a2s.QUERY
     #: Player model -> name of the team, where the game's models tell it.
     team_models: ClassVar[Mapping[str, str]] = {}
 
@@ -146,7 +150,6 @@ class GoldSrcAdapter(
         self._rcon_client: GoldSrcRcon | None = None
         self._load: dict[str, float] = {}
         self._load_checked_at: float | None = None
-        self._cycle_file: str | None = None  # mapcyclefile as LANPilot set it last
 
     def _rcon(self) -> GoldSrcRcon:
         # Created on first use: an unusable password must not keep the status from working.
@@ -155,7 +158,7 @@ class GoldSrcAdapter(
         return self._rcon_client
 
     async def query(self) -> ServerStatus:
-        status = await query_status(self._host, self._port)
+        status = await query_status(self._host, self._port, self.status_query)
         return dataclasses.replace(status, load=await self._current_load())
 
     async def _current_load(self) -> dict[str, float]:
@@ -171,7 +174,8 @@ class GoldSrcAdapter(
         return dict(self._load)
 
     async def list_maps(self) -> Sequence[MapRef]:
-        return [MapRef(name) for name in parse_maps(await self._rcon().execute("maps *"))]
+        listing = await self._rcon().execute("maps *", quiet_seconds=MAP_LIST_QUIET_SECONDS)
+        return [MapRef(name) for name in parse_maps(listing)]
 
     async def change_map(self, target: MapRef) -> None:
         if not MAP_NAME.fullmatch(target.key):
@@ -188,6 +192,49 @@ class GoldSrcAdapter(
             await self._rcon().execute(self.soft_restart_command)
             return
         await self._rcon().execute("restart")
+
+    async def console(self, command: str) -> str:
+        return await self._rcon().execute(command)
+
+    async def list_commands(self) -> CommandList:
+        commands = await self._rcon().execute("cmdlist")
+        return CommandList(parse_goldsrc_lists(commands, await self._rcon().execute("cvarlist")))
+
+    async def _execute(self, command: str) -> str:
+        return await self._rcon().execute(command)
+
+    async def list_players(self) -> Sequence[Player]:
+        """``status`` names no teams. The Counter-Strike games give every player a model of the
+        team, which the engine shows with ``user <user id>``. It does so for people only."""
+        players = await super().list_players()
+        if not self.team_models:
+            return players
+        listed = []
+        for player in players:
+            if not player.bot and USER_ID.fullmatch(player.id):
+                model = MODEL_LINE.search(await self._execute(f"user {player.id}"))
+                team = self.team_models.get(model[1].lower()) if model else None
+                player = dataclasses.replace(player, team=team)
+            listed.append(player)
+        return listed
+
+    def _parse_status(self, answer: str) -> list[tuple[Player, str | None]]:
+        return parse_status(answer)
+
+    def _kick_command(self, user_id: str, message: str) -> str:
+        # "kick #<userid> <message>": the player sees "Kicked by Console : <message>".
+        return f"kick #{user_id} {message}".rstrip()
+
+
+class GoldSrcAdapter(RconLimits, GoldSrcEngine):
+    """A GoldSrc game whose matches end by its limits and go on with the next map of its list."""
+
+    capabilities = GOLDSRC_CAPABILITIES
+    rotation_storage = RotationStorage.FILE
+
+    def __init__(self, connection: ConnectionSettings) -> None:
+        super().__init__(connection)
+        self._cycle_file: str | None = None  # mapcyclefile as LANPilot set it last
 
     # --- the order of the maps ----------------------------------------------------------
     #
@@ -231,6 +278,13 @@ class GoldSrcAdapter(
     async def _read_file(self, name: str) -> str:
         answer = await self._execute("motd")
         await self._expect_motd_file(name)
+        if ILLEGAL_NAME in answer:
+            # ReHLDS prints the file only if its name begins with a slash. Writing works under the
+            # plain name.
+            await self._execute(f"motdfile /{name}")
+            answer = await self._execute("motd")
+            await self._expect_motd_file(f"/{name}")
+            await self._execute(f"motdfile {name}")
         if not answer.startswith(MOTD_PREFIX):
             raise ProtocolError(M("The server did not show its map cycle file."))
         return answer.removeprefix(MOTD_PREFIX).replace("\r\n", "\n")
@@ -276,38 +330,6 @@ class GoldSrcAdapter(
                 "(e.g. cstrike/mapcycle.txt)."
             ),
         )
-
-    async def console(self, command: str) -> str:
-        return await self._rcon().execute(command)
-
-    async def list_commands(self) -> CommandList:
-        commands = await self._rcon().execute("cmdlist")
-        return CommandList(parse_goldsrc_lists(commands, await self._rcon().execute("cvarlist")))
-
-    async def _execute(self, command: str) -> str:
-        return await self._rcon().execute(command)
-
-    async def list_players(self) -> Sequence[Player]:
-        """``status`` names no teams. The Counter-Strike games give every player a model of the
-        team, which the engine shows with ``user <user id>``. It does so for people only."""
-        players = await super().list_players()
-        if not self.team_models:
-            return players
-        listed = []
-        for player in players:
-            if not player.bot and USER_ID.fullmatch(player.id):
-                model = MODEL_LINE.search(await self._execute(f"user {player.id}"))
-                team = self.team_models.get(model[1].lower()) if model else None
-                player = dataclasses.replace(player, team=team)
-            listed.append(player)
-        return listed
-
-    def _parse_status(self, answer: str) -> list[tuple[Player, str | None]]:
-        return parse_status(answer)
-
-    def _kick_command(self, user_id: str, message: str) -> str:
-        # "kick #<userid> <message>": the player sees "Kicked by Console : <message>".
-        return f"kick #{user_id} {message}".rstrip()
 
 
 def parse_status(answer: str) -> list[tuple[Player, str | None]]:

@@ -13,7 +13,7 @@ from starlette.responses import Response
 from lanpilot import __version__, i18n
 from lanpilot.auth import roles
 from lanpilot.core import catalog
-from lanpilot.core.map_images import bundled_image
+from lanpilot.core.map_images import picture_of
 from lanpilot.i18n import M
 
 WEB_DIR = Path(__file__).parent
@@ -115,9 +115,8 @@ def render(
     )
 
     def map_image_url(game: str, map_key: str) -> str | None:
-        filename = images.filename(game, map_key)
-        path = f"/map-images/{filename}" if filename else bundled_image(game, map_key)
-        return f"{server.root_path}{path}" if path else None
+        picture = picture_of(images, game, map_key)
+        return f"{server.root_path}{picture.path}" if picture else None
 
     values: dict[str, Any] = {
         "map_image_url": map_image_url,

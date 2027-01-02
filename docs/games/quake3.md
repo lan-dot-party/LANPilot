@@ -1,4 +1,4 @@
-# Quake 3 engine family: Quake III Arena and Call of Duty
+# Quake 3 engine family: Quake III Arena, Call of Duty, Wolfenstein, Soldier of Fortune II, Medal of Honor
 
 | Game | Adapter | State |
 |---|---|---|
@@ -8,12 +8,18 @@
 | Call of Duty 2 (1.3) | `cod2` | implemented, verified against a real server |
 | Call of Duty 4: Modern Warfare (CoD4X 1.8) | `cod4` | implemented, verified against a real server |
 | Call of Duty: World at War (1.7) | `codwaw` | implemented, verified against a real server |
+| Return to Castle Wolfenstein (iortcw 1.51c) | `rtcw` | implemented, verified against a real server |
+| Wolfenstein: Enemy Territory (2.60b) | `et` | implemented, verified against a real server |
+| ET: Legacy (2.86.2) | `etlegacy` | implemented, verified against a real server with bots |
+| Soldier of Fortune II (1.02a, data 1.03) | `sof2` | implemented, verified against a real server |
+| Medal of Honor: Allied Assault (1.11, Reborn patch 1.12 RC3.5) | `mohaa` | implemented, verified against a real server |
 | Jedi Knight | – | see [Not implemented](#not-implemented) |
 
 All of them speak the out-of-band UDP protocol of id Tech 3 on the game port: a status query
 without password (`getstatus`) and RCON. The commands, the output of `status` and the way a
 server lists its maps differ per game; the adapters share everything else
-(`games/quake3/common.py`).
+(`games/quake3/common.py`). What the servers send byte for byte, also for other projects:
+[../protocols/quake3.md](../protocols/quake3.md).
 
 Measured on 2026-10-21 against servers installed through LinuxGSM on Linux:
 
@@ -291,12 +297,145 @@ above; what differs:
   single-player texts); CoD 2's from `mp/CoD2maps.arena` (`longname` "Toujane, Tunisia").
 - No bots on either; player rows are unmeasured.
 
+## Wolfenstein: Return to Castle Wolfenstein, Enemy Territory, ET: Legacy
+
+Measured on 2026-12-31 against LinuxGSM's iortcw 1.51c (`iowolfded.x86_64`, protocol 60), Enemy Territory
+2.60b (`etded.x86`, protocol 84) and ET: Legacy 2.86.2 (`etlded`, protocol 84). No people were on the
+servers; ET: Legacy had bots. For kicks and bans, connections were opened that never got past "connecting".
+
+| | iortcw (`rtcw`) | Enemy Territory (`et`) | ET: Legacy (`etlegacy`) |
+|---|---|---|---|
+| `version` in `getstatus` | `iortcw 1.51c-MP linux-x86_64 …` | `ET 2.60b linux-i386 …` | `ET Legacy v2.86.2 linux-i386 …` |
+| password flag | none (`getinfo` has `g_needpass`), LANPilot shows nothing | `g_needpass` | `g_needpass` |
+| game types | `5` Objective, `6` Stopwatch, `7` Checkpoint | `2` Single-Map Objective, `3` Stopwatch, `4` Campaign, `5` Last Man Standing | the same and `6` Map Voting |
+| rate limit | ten packets at once, then one per second | one RCON packet per 500 ms | as iortcw |
+| wrong password | `Bad rconpassword.` | `Bad rconpassword.` | `Bad rconpassword` |
+| kick | `clientkick <slot>` | `clientkick <slot>` | `clientkick <slot> [timeout]` |
+| ban | `addip <ip>`, `removeip <ip>`, list in `g_banIPs` | the same | the same |
+
+- **Setting up:** LinuxGSM's config for the two ET servers sets no `rconpassword`; add one. `dedicated 1`
+  is a LAN server, 2 reports to the internet. Set `net_port` on the command line, because the configs load a
+  map before their end.
+- **The limit of iortcw and ET: Legacy counts every packet from one address, status queries included**, and
+  whichever program sent it: of twelve commands 100 ms apart the first nine and the last were answered.
+  LANPilot sends six at once and then one every 1.1 s. A map change with everything around it can take
+  some seconds longer therefore.
+- **Status rows:** iortcw prints `cl score ping name address rate`, with a colour code in front of the address
+  and no port (` 0     0 CON An na           ^7192.0.2.5        25000`). ET: Legacy adds the column
+  `lastConnectTime` and five lines before the table. Its bots have the address `bot`.
+- iortcw writes a command it does not know **into the chat** (`broadcast: print "server: nosuchcmd"`), so a
+  typing error in LANPilot's console is seen by the players.
+- **Maps** come from `dir maps bsp`; iortcw's archives also hold the single-player chapters, which
+  LANPilot does not offer. The arena scripts say which game types a map is made for. iortcw takes any
+  combination at first and changes to Objective when the warmup is over (seen with `mp_depot` and
+  Stopwatch), so stock maps are only offered with their own game types.
+- **The time limit belongs to the map:** loading it, `map_restart` and the end of the warmup set `timelimit`
+  to the value of the map's script. `g_userTimeLimit` replaces it (measured on all three; Last Man
+  Standing takes at least 3). It counts for all game types, so LANPilot sends the value of the coming
+  game type with every map change and with the next map, once an operator has set any. In Stopwatch,
+  `timelimit` is the time of the first round while the second is played (engine source), so there
+  LANPilot sets only `g_userTimeLimit`, and the limit counts from the next start of a map.
+- **`nextmap`** works as in Quake 3 and also on an empty server: seen on iortcw and Enemy Territory after the
+  time limit (99 and 149 s with a limit of one minute).
+  Last Man Standing (Enemy Territory) and Checkpoint (iortcw) did not end on an empty server.
+- **Map Voting** (ET: Legacy) ignores `nextmap`: without a vote the server takes a map at random (engine source; seen
+  with bots) and stays in this game type. LANPilot's rotation leaves the game type out.
+
+### Campaigns
+
+A campaign (`4`) plays several maps in a row and starts only with its first one: Siwa Oasis (North Africa) or
+Würzburg Radar (Central Europe) of the stock ones.
+
+- **`g_gametype 4` and `map oasis` as two commands usually end as Single-Map Objective.** A moment after the
+  first command the game looks at the map that still runs, finds that no campaign begins with it ("Map
+  'battery' isn't a valid campaign start map, resetting game type to '2'") and takes the change back.
+  In one step it works on both servers: `set lanpilot_map "g_gametype 4; map oasis"`, then `vstr lanpilot_map`.
+  `vstr` answers nothing, so LANPilot looks up the map before and waits for the status to name it.
+- Any other map becomes Single-Map Objective. LANPilot does not offer the other stock maps as a campaign.
+- While a campaign runs its maps follow each other, and after the last one the game runs `nextcampaign`
+  instead of `nextmap` (all three maps and the change behind them seen on ET: Legacy with bots; the empty Enemy
+  Territory server stayed at the scoreboard of the second map). LANPilot uses the variable that counts. Campaigns are not part of LANPilot's rotation.
+- `map <running map>` in the middle of a campaign ends it, so LANPilot's full restart sends `map_restart` there.
+
+### Omni-bot (ET: Legacy)
+
+- ET: Legacy brings Omni-bot 0.93 along, switched off. Start the server with
+  `+set omnibot_enable 1 +set omnibot_path ./legacy/omni-bot`.
+- `bot maxbots 5` fills up to five players, people included (within three seconds), `bot maxbots 2` sends three
+  away, `bot maxbots 0` all. `bot minbots -1` switches off the number of bots that stay in any case.
+- `bot difficulty 1` to `6` (default 4). Bots that play may keep their skill, so LANPilot sends them away
+  (`bot kickall`) and new ones come. That they play better or worse has not been measured.
+- The number and the difficulty stay over map changes and are saved in `omni-bot/et/user/omni-bot.cfg`.
+- **Omni-bot prints its answers only to the server's own console.** LANPilot notes what it has set in the
+  variable `lanpilot_bots` (`"5 4"`). After a restart of the server the note is gone; LANPilot then counts
+  the bots that play. A change by hand (`/bot …`) goes unnoticed.
+
+## Soldier of Fortune II
+
+Measured on 2026-12-31 against LinuxGSM's server (`SOF2MP V1.02a linux-i386`, protocol 2004, with the data of 1.03),
+without people.
+
+- Port 20100. Protocol, `status` table and the limit of one RCON command per 500 ms are Quake 3's. LinuxGSM's
+  config has an empty `rconpassword`.
+- Game types are names: `dm`, `tdm`, `ctf`, `inf` (Infiltration), `elim` (Elimination), `dem` (Demolition).
+  A map that is not made for the type becomes `dm`; LANPilot offers stock maps only with the types of
+  their arena scripts.
+- `dir maps bsp` lists 82 maps, most of them chapters of the single-player game, which LANPilot does not
+  offer (they load, though).
+- **Every piece of text is a packet of its own**, one per blank in front of a variable: `cvarlist` makes more than
+  3000 packets in 30 ms and most of them are lost. LANPilot asks for `g_*`, `sv_*` and so on one after the other,
+  and says that the list is not complete.
+- `map_restart` answers nothing and takes effect after three to five seconds, together with a latched game type.
+- `clientkick <slot> <reason>` shows the reason. `banip <ip>` keeps a player out, also after a restart, because the server writes
+  `sof2mp.ban` (the file was seen, a restart not tried). The console command `banremove <ip>` lifts it, `banlist`
+  shows all.
+- `timelimit` and `scorelimit` count for all game types and stay over a map change. "Timelimit hit." was seen
+  in the server's log; the score limit needs players.
+- **No rotation:** the server goes on with the file named in `sv_mapcycle`, and no command writes it. LinuxGSM's
+  config runs that file with `exec`, which does nothing; put `set sv_mapcycle "mapcycle.txt"` there instead.
+  With `none` the match ends and the map stays.
+- **Players on a network without internet wait about six seconds:** the server asks `master.sof2.ravensoft.com`
+  about every address that connects, and the time counts as their ping. With LinuxGSM's `sv_maxping 250`
+  it then refused with "Server is for low pings only". Set `sv_maxping 0`.
+- No bots: `addbot` does nothing on this server.
+
+## Medal of Honor: Allied Assault
+
+Measured on 2026-12-31 against LinuxGSM's server (`mohaa_lnxded` 1.11 with the Reborn patch 1.12 RC3.5, protocol 8),
+without people. Spearhead and Breakthrough have servers of their own and were not tried; the LAN scan leaves
+them out.
+
+- Port 12203 for the game and RCON (`seta rconPassword "…"`), 12300 for GameSpy's query, which LANPilot does
+  not use.
+- **Every packet has one more byte behind the four `FF`**: `02` to the server, `01` from it. Without it, or
+  with another value, nothing comes back.
+- Two commands at the same moment lose the second; 100 ms apart all were answered.
+- `getstatus` has no password flag. Game types: `1` Free-For-All, `2` Team-Match, `3` Round-Based-Match,
+  `4` Objective-Match.
+- **Maps cannot be listed:** there is no `dir`, and `fdir` shows only the folder `maps/dm/` itself. LANPilot's list
+  is the 11 stock maps and the maps in `sv_maplist`. Names contain the folder (`dm/mohdm1`,
+  `obj/obj_team1`). Maps in `obj` load only as `4`, all others only as `1` to `3` ("Can't load objective map
+  in non-objective game type").
+- `restart` starts the match again without loading the map and without a latched game type; `map_restart` does
+  not exist.
+- **`sv_maplist`** is the order (`dm/mohdm2 obj/obj_team1 dm/mohdm3`): the server takes the map behind the
+  running one, or the first if that is not in the list. Three changes were seen on an empty server with a
+  time limit of one minute. The game type stays, also for a map in `obj`. 255 characters fit; a longer
+  value empties the list. `nextmap` (only the name) comes first and is emptied afterwards; LANPilot
+  uses it to say which map of the list is next.
+- **A map in `sv_maplist` or `nextmap` that does not exist stops the server for good**: it ends the match, answers
+  nothing any more, and only a restart of the process helps. The command `map` checks before it loads and is
+  safe. LANPilot offers only maps it knows from the catalogue or from the server's own list.
+- `timelimit`, `fraglimit` and `roundlimit` count for all game types. In Round-Based-Match the time limit did not end
+  the match on an empty server within two minutes, in Free-For-All it did.
+- `clientkick <slot>` kicks, with a reason it prints its usage. There is no command for a ban.
+
 ## Console
 
 The raw console sends the command as it is, one per packet. Long answers arrive complete, except on
 Call of Duty 2 and World at War.
 
-**Command lists** (measured on 2026-12-29): `cmdlist` prints bare names (41 to 73), `cvarlist` flags, name
+**Command lists** (measured on 2026-12-29, the games above on 2026-12-31): `cmdlist` prints bare names (41 to 73), `cvarlist` flags, name
 and value of every variable (191 on Quake 3, 640 on CoD4). Call of Duty 2 and World at War call it
 `dvarlist`. The flag `C` marks cheats. `cvarlist sv_*` lists only names that begin so.
 
@@ -309,11 +448,12 @@ games have the same gaps.
 ## LAN discovery
 
 - The in-game browsers ask the first four ports from the default one. LANPilot broadcasts
-  `getstatus` to UDP 27960–27963 and 28960–28963 once per scan and tells the games apart by
-  the answer: `gamename` `Call of Duty`, `CoD:United Offensive`, `Call of Duty 2`,
+  `getstatus` to UDP 20100–20103, 27960–27963 and 28960–28963 once per scan, with Medal of Honor's
+  additional byte to 12203–12206, and tells the games apart by the answer: `gamename` `Call of Duty`, `CoD:United Offensive`, `Call of Duty 2`,
   `Call of Duty 4` or `Call of Duty: World at War`, otherwise a `version` starting
-  with `Q3 ` or `ioq3` for Quake 3 (other id Tech 3 games, such as Enemy Territory, are not
-  reported).
+  with `Q3 ` or `ioq3` for Quake 3, `iortcw ` or `Wolf `, `ET 2`, `ET Legacy`, `SOF2MP` or
+  `Medal of Honor Allied Assault` (other id Tech 3 games are not reported). `Wolf ` is the original
+  Return to Castle Wolfenstein from memory; only iortcw was measured.
 - Measured on the development instance over a /23: all servers on the LANPilot host were
   found with name, game type and game port (CoD 1 on 28962; WaW on 28964, outside the
   scanned ports, once 28964 was added for the test).

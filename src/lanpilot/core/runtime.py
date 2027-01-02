@@ -17,6 +17,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import TypeVar
 
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from lanpilot import audit, i18n
@@ -403,6 +404,9 @@ class ServerManager:
         self._interval = interval
         self._timeout = timeout
         self._runtimes: dict[int, ServerRuntime] = {}
+        # Map lists are long, and at the start all servers report theirs at once. SQLite lets one
+        # connection write at a time and gives up on the others after five seconds.
+        self._storing_maps = asyncio.Lock()
         #: Called with (adapter id, map) for the current map after every successful poll.
         self.on_map: Callable[[str, MapRef], object] | None = None
         #: Called with (adapter id, maps) for every map list that was read from a server.
@@ -865,9 +869,12 @@ class ServerManager:
         try:
             async with runtime.lock, asyncio.timeout(self._timeout):
                 reported = await adapter.list_maps()
-            async with self._sessionmaker() as db:
+            async with self._storing_maps, self._sessionmaker() as db:
                 await maps.replace_reported(db, server_id, reported, runtime.state.adapter_id)
                 await db.commit()
+        except OperationalError as exc:  # the database is busy
+            logger.warning("storing the map list of server %s again later: %s", server_id, exc.orig)
+            runtime.maps_loaded = False
         except AuthenticationError as exc:
             runtime.state = replace(runtime.state, control_error=i18n.message_of(exc))
         except TimeoutError:

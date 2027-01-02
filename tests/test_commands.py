@@ -70,6 +70,13 @@ def test_goldsrc_lists() -> None:
     assert not {"--------------", "Command", "CVar"} & set(found)
 
 
+def test_sven_coop_does_not_shorten_names() -> None:
+    found = by_name(parse_goldsrc_lists(lists.SVENCOOP_CMDLIST, lists.GOLDSRC_CVARLIST))
+
+    assert {"as_fs_validate_file_usage", "rebuildsoundcachefile", "changelevel"} <= set(found)
+    assert not any("16 characters" in str(command.description) for command in found.values())
+
+
 def test_quake3_lists() -> None:
     commands = by_name(parse_commands(lists.QUAKE3_CMDLIST))
     variables = by_name(parse_variables([lists.quake3_variable_list("cvar")]))
@@ -79,6 +86,33 @@ def test_quake3_lists() -> None:
     assert list(variables) == [name for _, name, _ in lists.QUAKE3_VARIABLES]
     assert variables["g_speed"].cheat and not variables["sv_cheats"].cheat
     assert reported_total([lists.quake3_variable_list("dvar")]) == 5
+
+
+@pytest.mark.parametrize("style", ["rtcw", "etlegacy"])
+def test_variable_lists_of_the_wolfenstein_games(style: str) -> None:
+    listing = lists.quake3_variable_list("cvar", style=style, user=(("d6", "map x"),))
+    variables = by_name(parse_variables([listing]))
+
+    names = [name for _, name, _ in lists.QUAKE3_VARIABLES]
+    assert list(variables) == names + (["d6"] if style == "rtcw" else [])
+    assert variables["g_speed"].cheat and not variables["sv_cheats"].cheat
+    assert "hunter2" not in repr(variables)  # values are never kept
+    assert reported_total([listing]) == len(variables)
+
+
+def test_et_legacy_describes_its_commands() -> None:
+    commands = by_name(parse_commands(lists.ETLEGACY_CMDLIST))
+
+    assert str(commands["weapalt"].description) == "Switches to the alternative weapon."
+    assert {"cmdlist", "map_restart", "kick"} <= set(commands)
+    assert commands["map_restart"].description
+
+
+def test_a_total_that_counts_all_variables() -> None:
+    listing = lists.quake3_variable_list("cvar", "g_*", whole_total=True)
+
+    assert [item.name for item in parse_variables([listing])] == ["g_gametype", "g_speed"]
+    assert reported_total([listing]) == len(lists.QUAKE3_VARIABLES)
 
 
 def test_names_that_lost_a_letter_between_packets_are_left_out() -> None:

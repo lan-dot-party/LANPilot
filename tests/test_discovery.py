@@ -100,7 +100,12 @@ async def test_counter_strike_adapters_of_one_scan_share_one_broadcast(
     ("fields", "expected"),
     [
         ({"app_id": 10, "folder": "cstrike"}, "cs16"),
-        ({"app_id": None, "folder": "cstrike"}, "cs16"),  # the old GoldSrc layout
+        # The old GoldSrc layout names no app id; the network protocol tells how old it is.
+        ({"app_id": None, "folder": "cstrike", "protocol": 48}, "cs16"),
+        ({"app_id": None, "folder": "cstrike", "protocol": 46}, "cs15"),  # before Steam
+        ({"app_id": None, "folder": "valve", "protocol": 46}, "hlwon"),
+        ({"app_id": None, "folder": "tfc", "protocol": 46}, None),
+        ({"app_id": None, "folder": "cstrike", "protocol": 47}, "cs16"),
         ({"app_id": 10, "folder": "valve"}, None),  # Half-Life
         ({"app_id": 240, "folder": "cstrike"}, "css"),
         ({"app_id": 730, "game": "Counter-Strike 2", "version": "1.41.9.0"}, "cs2"),
@@ -113,8 +118,29 @@ async def test_counter_strike_adapters_of_one_scan_share_one_broadcast(
         ({"app_id": 440, "folder": "tf"}, "tf2"),
         ({"app_id": 70, "folder": "valve"}, "hldm"),
         ({"app_id": 20, "folder": "valve"}, None),
-        ({"app_id": None, "folder": "dod"}, "dod"),
-        ({"app_id": 4000, "folder": "garrysmod"}, None),
+        ({"app_id": None, "folder": "dod", "protocol": 48}, "dod"),
+        ({"app_id": 630, "folder": "swarm"}, None),  # a Source game without an adapter
+        ({"app_id": 4000, "folder": "garrysmod"}, "gmod"),
+        ({"app_id": 500, "folder": "left4dead"}, "l4d"),
+        ({"app_id": 0, "folder": "insurgency"}, "insurgency"),
+        ({"app_id": 0, "folder": "bms"}, "blackmesa"),
+        ({"app_id": 0, "folder": "nmrih"}, "nmrih"),
+        ({"app_id": 0, "folder": "tf2classified"}, "tf2c"),
+        ({"app_id": 17500, "folder": "zps"}, "zps"),
+        ({"app_id": 0, "folder": "iosoccer"}, "iosoccer"),
+        ({"app_id": 0, "folder": "sfclassic"}, "sfclassic"),
+        ({"app_id": 0, "folder": "ahl2"}, "actionsource"),
+        ({"app_id": 17570, "folder": "pvkii"}, "pvkii"),
+        ({"app_id": 29070, "folder": "vietnam"}, "mcv"),  # cut off: 1012110
+        ({"app_id": 29070, "folder": "some_game"}, None),
+        ({"app_id": 17510, "folder": "ageofchivalry"}, None),
+        ({"app_id": 0, "folder": "some_game"}, None),
+        ({"app_id": 60, "folder": "ricochet"}, "ricochet"),
+        ({"app_id": 0, "folder": "svencoop"}, "svencoop"),
+        ({"app_id": 70, "folder": "BrainBread"}, "brainbread"),
+        ({"app_id": None, "folder": "ns", "protocol": 48}, "ns"),
+        ({"app_id": 218, "folder": "vs"}, None),  # some other game's folder of the same name
+        ({"app_id": 70, "folder": "some_mod"}, None),
     ],
 )
 def test_classify(fields: dict[str, object], expected: str | None) -> None:

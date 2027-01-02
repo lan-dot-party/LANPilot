@@ -6,7 +6,7 @@ as done, and [architecture.md](architecture.md) describes any structural change 
 
 ## Current status
 
-_Last updated: 2026-12-29_
+_Last updated: 2027-01-01_
 
 | Phase | State |
 |---|---|
@@ -125,7 +125,93 @@ set and read back, kept over changes of map and game type, and restored after a 
 CS 1.6, CS:Source, CoD 4, Quake 3, UT2004, TrackMania Forever and TOXIKK. What each game does is in its
 document. How messages look to players still has to be seen.
 
-**In progress:** release 1.0.1 (with 7.1, 7.4, 7.5 and ElDewrito of 7.2), prepared on its own branch; releases are
+Ricochet, Deathmatch Classic, Sven Co-op, Natural Selection, The Specialists, Action Half-Life, BrainBread,
+Base Defense and Vampire Slayer (7.12) were run against real servers installed with LinuxGSM (2026-12-30):
+status, map list and change, restart, limits, map rotation, console, LAN scan and a wrong password, without
+people on them. What each does is in [games/valve.md](games/valve.md#half-life-mods). Vampire Slayer's server
+crashes now and then when it loads a map, whoever asks for it.
+
+Garry's Mod, Left 4 Dead 1 and 2, Insurgency, Day of Infamy, Black Mesa and Half-Life Deathmatch: Source (7.12)
+were run the same way (2026-12-31), with a map change in every game type. The limits of Insurgency, Day of
+Infamy and Half-Life Deathmatch: Source still have to be seen in a match with people.
+
+No More Room in Hell, Zombie Panic! Source, Fistful of Frags, Team Fortress 2 Classified, Codename CURE, Dystopia and
+Empires (7.12) followed on the same day; every map of theirs was loaded once. Where an empty server sleeps, the end
+of a match has not been seen ([games/valve.md](games/valve.md#source-mods)). Double Action: Boogaloo has no server for Linux.
+
+IOSoccer, Jabroni Brawl: Episode 3, Military Conflict: Vietnam, Pirates, Vikings and Knights II, SourceForts Classic,
+Zombie Master: Reborn and BrainBread 2 (7.12) were run the same way (2026-12-31), every map and every game mode once.
+The server of Military Conflict: Vietnam for Linux answers no command, so LANPilot offers only what works without.
+
+Counter-Strike 1.5 and Half-Life Deathmatch on the server from before Steam (7.12) followed on the same day: also a
+kick, with an HLTV proxy as the one who was kicked, two map changes by the time limit in the order that was set, and every map once.
+
+Return to Castle Wolfenstein, Wolfenstein: Enemy Territory, ET: Legacy, Soldier of Fortune II and Medal of Honor: Allied
+Assault (7.12) followed on the same day: every map in every game type LANPilot offers for it, the map rotation at the
+end of a match, kicks and bans of connections that were still "connecting", and Omni-bot on ET: Legacy
+([games/quake3.md](games/quake3.md)).
+
+Quake II, QuakeWorld, Quake Live, Warfork and Xonotic (7.12) followed on the same day: every map once, the map rotation at
+the end of a match on the three that have one, bots on Quake Live, Warfork and Xonotic, and on Quake II two real clients
+without a screen that were kicked and banned ([games/quake.md](games/quake.md)).
+
+Minecraft: Java Edition (7.12) followed on the same day, on the original server and Paper: players, kick, ban and message with
+small test clients, the restart on Paper, and the wording of versions back to 1.7.10
+([games/minecraft.md](games/minecraft.md)).
+
+Avorion, Palworld, Project Zomboid and Rust (7.12) followed on the same day: everything that works without a player, the
+restart included ([games/survival.md](games/survival.md)). Avorion's LAN query, documented nowhere, is described in
+[protocols/survival.md](protocols/survival.md).
+
+ARK: Survival Evolved, Conan Exiles, Insurgency: Sandstorm and Operation: Harsh Doorstop (7.12) followed on the same day, the restart of
+the first two included ([games/survival.md](games/survival.md), [games/unreal4.md](games/unreal4.md)).
+
+MORDHAU, Squad, Squad 44, HumanitZ and Soulmask (7.12) followed on the same day. Squad 44 does not change the map while nobody is on it, so
+that is the one thing left untested besides everything that needs players.
+
+Pavlov VR, Arma Reforger, The Isle and The Front (7.12) followed on the same day, each with a remote control of its own. The Front's
+service port is documented nowhere; it was found in the server's program ([protocols/survival.md](protocols/survival.md)).
+
+Killing Floor 2 and Chivalry: Medieval Warfare (7.12) followed on 2027-01-01, the first over its WebAdmin, the second over a remote console
+the game always had but hardly any guide mentions. A small client that speaks the games' own connection stood in for a player, so the list of
+players, the chat, kick and ban were tried ([protocols/unreal3.md](protocols/unreal3.md)).
+
+Natural Selection 2 and NS2: Combat (7.12) followed on 2027-01-01 over the web interface both games have. After every round Natural Selection 2 begins its map list anew, so
+LANPilot keeps the next map in front of the list ([games/natural-selection-2.md](games/natural-selection-2.md)).
+
+7 Days to Die, Eco and Satisfactory (7.12) followed on the same day: a telnet console, RCON with a web page, and an HTTPS API. On Satisfactory the map list holds the
+saved games; the running one is saved before another is loaded ([games/survival.md](games/survival.md)).
+
+Battlefield 1942 and Battlefield Vietnam (7.12) followed on the same day. Their remote console was never documented in full, so it was read in the servers' programs; its login
+refuses the right password now and then, which LANPilot avoids ([protocols/battlefield.md](protocols/battlefield.md)).
+
+San Andreas Multiplayer, open.mp and Multi Theft Auto (7.12) followed on the same day. In the first two the game modes take the place of maps; Multi Theft Auto has no remote
+console, but its official resources can be called over HTTP ([games/sanandreas.md](games/sanandreas.md)). FiveM needs a licence key from an account, and the servers of Just Cause 2
+and 3 have no remote control.
+
+Soldat and Teeworlds 0.7 (7.12) followed on the same day, both over a text console that also sends everything that happens on the server ([games/soldat.md](games/soldat.md),
+[games/teeworlds.md](games/teeworlds.md)). OpenRA and Luanti can only be controlled by somebody who has joined the game.
+
+HYPERCHARGE: Unboxed (7.12) followed on the same day, over a console socket without a password that no guide describes ([protocols/hypercharge.md](protocols/hypercharge.md)). Nobody can be kicked
+there. American Truck Simulator, Euro Truck Simulator 2, Ballistic Overkill, Barotrauma, Core Keeper, Craftopia, Don't Starve Together, Hurtworld, Hytale and Necesse have no remote control; for Necesse see below.
+
+SCP: Secret Laboratory, Project CARS and Wurm Unlimited (7.12) followed on the same day, over an encrypted console ([protocols/scpsl.md](protocols/scpsl.md)), an HTTP API that prepares the next race
+([protocols/projectcars.md](protocols/projectcars.md)) and Java RMI, spoken without Java ([protocols/wurm.md](protocols/wurm.md)). Rising World has options for a remote control, but its server 0.9.4.5 does not open the port: the program never creates that web server.
+Runescape: Dragonwilds, SourceBots, Stationeers, Survive the Nights, Tower Unite, Unturned, Unreal Tournament 4, Valheim and Vintage Story have no remote control; for Unreal Tournament 4 and Vintage Story see below.
+
+Action: Source and Colony Survival (7.12) followed on the same day. LinuxGSM asks for a Steam account for eighteen games; these two, Teeworlds and DayZ's experimental server can be had
+without one. The experimental server of DayZ 1.30 for Linux opens its BattlEye port and answers nothing there, so there is no adapter. Terraria's server is free, but has no remote control.
+
+Necesse (7.12) is the first of the games without a remote control that LANPilot joins itself, as it does with TOXIKK: for a moment, as the server's owner ([protocols/necesse.md](protocols/necesse.md)). Luanti followed on the same day; there
+LANPilot's player stays on the server, because every visit is announced ([protocols/luanti.md](protocols/luanti.md)). Vintage Story, too, has LANPilot's player stay, without entering the world; it has to be a server that does not check accounts
+([protocols/vintagestory.md](protocols/vintagestory.md)). In OpenRA LANPilot is the host of the lobby, and has the server remove it before every match
+([protocols/openra.md](protocols/openra.md)). Unreal Tournament 4 has a remote console, but only inside the game, so LANPilot
+visits it as a spectator; the server has to run with `-Lan` ([protocols/unreal-tournament-4.md](protocols/unreal-tournament-4.md)).
+
+Map pictures followed on 2027-01-02: of 4951 maps on the test servers, 3171 had none; now it is 131, and 133 show a picture of their game instead
+([research/map-image-sources.md](research/map-image-sources.md#other-games)).
+
+**In progress:** 7.12, the games LinuxGSM can install. Release 1.0.1 (with 7.1, 7.4, 7.5 and ElDewrito of 7.2), prepared on its own branch; releases are
 published by the maintainer.
 
 **Dropped (2026-10-22):** Renegade X gets no adapter. It switches RCON off on LAN servers, the
@@ -318,6 +404,16 @@ Player management should be checked with real players at the next LAN party (see
   TOXIKK, ElDewrito and Factorio; on UT3 only as a file.
 - **7.11** ✔ Suggestions in the console and an overview of all commands (`Capability.COMMAND_LIST`), read from
   the server where the game can list them. Tried on real servers of all 24 games with a console.
+- **7.12** The games [LinuxGSM](https://linuxgsm.com/servers/) can install, as far as their servers can be
+  controlled remotely, family by family; notes for other projects in [protocols/](protocols/README.md).
+  Done: the GoldSrc games Ricochet, Deathmatch Classic, Sven Co-op, Natural Selection, The Specialists, Action
+  Half-Life, BrainBread, Base Defense and Vampire Slayer, Counter-Strike 1.5 and Half-Life Deathmatch without Steam; the Source games Garry's Mod, Left 4 Dead 1 and 2,
+  Insurgency, Day of Infamy, Black Mesa, Half-Life Deathmatch: Source, No More Room in Hell, Zombie Panic! Source,
+  Fistful of Frags, Team Fortress 2 Classified, Codename CURE, Dystopia, Empires, IOSoccer, Jabroni Brawl: Episode 3,
+  Military Conflict: Vietnam, Pirates, Vikings and Knights II, SourceForts Classic, Zombie Master: Reborn, BrainBread 2 and Action: Source;
+  Return to Castle Wolfenstein, Enemy Territory, ET: Legacy, Soldier of Fortune II, Medal of Honor: Allied Assault, Quake II,
+  QuakeWorld, Quake Live, Warfork, Xonotic; Minecraft: Java Edition; Avorion, Palworld, Project Zomboid, Rust; ARK: Survival Evolved,
+  Conan Exiles, Insurgency: Sandstorm, Operation: Harsh Doorstop; MORDHAU, Squad, Squad 44, HumanitZ, Soulmask; Pavlov VR, Arma Reforger, The Isle, The Front; Killing Floor 2, Chivalry: Medieval Warfare; Natural Selection 2, NS2: Combat; 7 Days to Die, Eco, Satisfactory; Battlefield 1942, Battlefield Vietnam; San Andreas Multiplayer, open.mp, Multi Theft Auto: San Andreas; Soldat, Teeworlds; HYPERCHARGE: Unboxed; SCP: Secret Laboratory; Project CARS; Wurm Unlimited; Colony Survival; Necesse, Luanti, Vintage Story, OpenRA, Unreal Tournament 4.
 
 ### Phase 8 – Hardening and 1.0
 

@@ -24,7 +24,6 @@ from pydantic import Field
 from lanpilot.core import catalog
 from lanpilot.core.adapters import (
     Capability,
-    CommandRejectedError,
     ConnectionSettings,
     LimitField,
     Limits,
@@ -39,6 +38,7 @@ from lanpilot.games.quake3.common import (
     MAP_NAME,
     Quake3Connection,
     Quake3FamilyAdapter,
+    bounded_rotation,
     cvar_value,
     directory_maps,
     rotation_entries,
@@ -65,16 +65,7 @@ def _rotation_value(entries: Sequence[tuple[str | None, str]]) -> str:
     value = rotation_text(entries)
     if len(value) > MAX_ROTATION_LENGTH:
         value = rotation_text(entries, short=True)
-    if len(value) > MAX_ROTATION_LENGTH:
-        raise CommandRejectedError(
-            M(
-                "The rotation is too long for this game's remote control ({length} of at most "
-                "{most} characters). Take out some maps, or sort the maps by game type.",
-                length=len(value),
-                most=MAX_ROTATION_LENGTH,
-            )
-        )
-    return value
+    return bounded_rotation(value, MAX_ROTATION_LENGTH)
 
 
 class CallOfDutyFamily(Quake3FamilyAdapter):

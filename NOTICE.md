@@ -29,7 +29,7 @@ package to a version and to the npm registry's integrity hash.
 
 ## Data sources
 
-Map preview images are not distributed with LANPilot, except the ones listed below.
+Map preview images are not distributed with LANPilot, except those described below.
 They are fetched at runtime from the sources an administrator enables and stay the property
 of their respective owners.
 
@@ -38,95 +38,55 @@ of their respective owners.
 | `src/lanpilot/catalog/unreal-archive.json.gz` | index (map file name → first screenshot URL and title) built by `scripts/build_unreal_index.py` from the metadata in [unreal-archive-data](https://github.com/unreal-archive/unreal-archive-data); the revision is stored in the file | Unlicense (public domain) |
 | `src/lanpilot/catalog/liandri.json.gz` | index (map name → screenshot path) built by `scripts/build_liandri_index.py` from the [Liandri Archives](https://unrealarchive.org/wikis/the-liandri-archives/) mirror; only names and paths are stored, the images are fetched at run time and re-encoded | CC BY-SA 3.0 (wiki text); the screenshots show Epic Games content and are not redistributed |
 | `src/lanpilot/catalog/counterstrike.toml` | stock map names, written for LANPilot | MIT, like LANPilot |
+| `src/lanpilot/catalog/same_files.toml` | which games have the same map file, compared by SHA-1 for LANPilot; only map names are stored | MIT, like LANPilot |
 
-## Pictures of the TOXIKK maps
+## Pictures of maps
 
-**The files in `src/lanpilot/web/static/maps/toxikk/` are not covered by LANPilot's MIT
-license.** They show TOXIKK by REAKKTOR Studios; © REAKKTOR, all rights reserved. LANPilot has
-no license for them. They are included because the game is no longer maintained and its
-website, the only source of these pictures, may disappear. LANPilot works without them:
-deleting the directory brings back the coloured placeholders. The screenshots
-`docs/images/toxikk-server.png`, `docs/images/toxikk-maps.png` and `docs/images/dashboard.png` show
-some of them. Rights holders who want them removed can open an issue.
+**The pictures in `src/lanpilot/web/static/maps/` are not covered by LANPilot's MIT license.** They
+show maps of commercial games and of the communities around them; the rights belong to the
+publishers and authors, and LANPilot has no license for them. They are included because LANPilot's
+online sources have no picture of these maps, and because many LAN parties have no internet.
+LANPilot works without them: deleting a directory brings back the coloured placeholders. Rights
+holders who want a picture removed can open an issue.
 
-Taken on 2026-12-27, scaled down to 960×540 and encoded as WebP. Eleven are from the galleries
-on [toxikk.com/maps](https://toxikk.com/maps/), below `https://toxikk.com/wp-content/gallery/`:
+Where each picture comes from and who holds the rights is in
+[`origins.tsv`](src/lanpilot/web/static/maps/origins.tsv), one line per file, which is part of
+every package; a test fails if a picture is missing there. The directory is the game, the file name
+is the map, with `_` for a character that is not safe in a file name. The column `kind` is
 
-| File | Origin |
-|---|---|
-| `ad-castello.webp` | `map_castello/CSL_01.jpg` |
-| `bl-artifact.webp` | `map_artifact/ART_09.jpg` |
-| `bl-cube.webp` | `map_cube/CUB_04.jpg` |
-| `bl-dekk.webp` | `map_dekk/DKK_05.jpg` |
-| `bl-foundation.webp` | `map_foundation/FND_01.jpg` |
-| `bl-ganesha.webp` | `map_ganesha/GAN_01.jpg` |
-| `cc-artifact_xl.webp` | `map_artifactxl/AXL_08.jpg` |
-| `cc-citadel.webp` | `map_citadel/CIT_11.jpg` |
-| `cc-ehrgeiz.webp` | `map_ehrgeiz/EHR_16.jpg` |
-| `cc-foundation_xl.webp` | `map_foundationxl/FXL_01.jpg` |
-| `cc-twin_peaks.webp` | `map_twinpeaks/TWP_02.jpg` |
+- `game`: a picture that is part of the game or of the map file; `source` is its place there,
+- `web`: from a website; `source` is the address,
+- `rendered`: a view calculated for LANPilot from the map file named in `source`, with the game's
+  textures; where the server package has none, with the average colours stored in the map file.
 
-`tt-caliber.webp` (840×280), which the website does not have, is the preview picture
-`LevelPrevs.MAP_Caliber` from the game's package `UDKGame/Content/Toxikk/GFx/CRZGFx.upk`.
+A file name that ends in `~` stands for all maps whose name begins like it, and `~.webp` is a picture of
+the game itself.
+
+Some pictures of Half-Life 2 mods and Black Mesa come from Garry's Mod, which has small pictures of the maps of
+other games; `source` says so.
+
+Two games have free graphics, and the views of their maps are under the same licenses: the views of
+`soldat` are drawn with the [OpenSoldat base package](https://github.com/opensoldat/base)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); authors in its `Credits.md`), those of
+`teeworlds` with the data files of Teeworlds by Magnus Auvinen and contributors
+([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)).
+
+The pictures of `projectcars` that come from Wikimedia Commons are photographs of the real race
+tracks, not views of the game. They are free works under the licenses named per file in the column
+`rights` of `origins.tsv` (Creative Commons Attribution and Attribution-ShareAlike, CC0 and public
+domain), which also names the photographers.
+
+The pictures of `pvkii` from [its wiki](https://wiki.pvkii.com) are under
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), like the wiki. The picture of `vintagestory` was
+taken by Barrowisp for the [Vintage Story wiki](https://wiki.vintagestory.at) and is under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), which does not allow commercial use.
+
+All were scaled down and encoded as WebP. The TOXIKK screenshots `docs/images/toxikk-server.png` and
+`docs/images/toxikk-maps.png`, and `docs/images/dashboard.png`, show some of them. TOXIKK is no longer
+maintained, and its website, the source of its pictures, may disappear.
 
 ## Screenshots of LANPilot
 
 The screenshots in `docs/images/` show LANPilot itself. The map previews in them are not covered
 by LANPilot's MIT license: they belong to the owners of the games (among them Valve Corporation,
 Activision, Epic Games, Microsoft Corporation, Nadeo / Ubisoft and REAKKTOR).
-
-## Pictures of maps no online source has
-
-**The files in the other directories below `src/lanpilot/web/static/maps/` are not covered by
-LANPilot's MIT license either.** They show maps of commercial games and of the communities around
-them; the rights belong to the publishers and authors named here. They are included because none
-of LANPilot's online sources has a picture of these maps. LANPilot works without them, as
-described above, and rights holders who want one removed can open an issue. They were taken on
-2026-12-28, scaled down to at most 640 pixels and encoded as WebP. A character that is not safe in
-a file name is written as `_`.
-
-| Directory | Files | Origin | Rights |
-|---|---|---|---|
-| `cs2/` | 2 | the map's picture in the game (`panorama/images/map_icons/screenshots/1080p/<map>`) | © Valve Corporation |
-| `csgo/` | 3 | the map's picture in the game (`csgo/maps/<map>.jpg`) | © Valve Corporation and the maps' authors |
-| `eldewrito/` | 12 | the map's picture in ElDewrito 0.7.1 (`ui/assets/maps/large/<map>.jpg`) | Halo Online © Microsoft Corporation |
-| `hldm/`, `opfor/` | 8 | views rendered for LANPilot from the games' map files | games and textures © Valve Corporation, Gearbox Software and the maps' authors |
-| `q3a/` | 4 | the map's picture in the game (`pak6.pk3`, `levelshots/<map>.jpg`) | © id Software |
-| `tmforever/` | 1 | the thumbnail stored in the track file | © Nadeo / Ubisoft |
-| `ut99/`, `ut2004/` | 63 | the preview picture stored in the map file; for `dm-cbp2-summit` in its texture package `NaThSummit.utx` | games © Epic Games; maps (among them the Community Bonus Packs and the UCMP packs) © their authors |
-| `tf2/` | 32 | [Official Team Fortress Wiki](https://wiki.teamfortress.com/), the files below | screenshots of the game © Valve Corporation and the maps' authors |
-
-| File in `tf2/` | File on the wiki |
-|---|---|
-| `2koth_abbey.webp` | `File:2koth abbey.png` |
-| `arena_afterlife.webp` | `File:Arena Afterlife.png` |
-| `arena_lumberyard_event.webp` | `File:Arena lumberyard event.png` |
-| `cp_ambush_event.webp` | `File:cp ambush event.png` |
-| `cp_cargo.webp` | `File:Cp cargo.png` |
-| `cp_conifer.webp` | `File:Cp conifer.png` |
-| `cp_cowerhouse.webp` | `File:Cp_Cowerhouse.png` |
-| `cp_darkmarsh.webp` | `File:Cp darkmarsh.png` |
-| `cp_fulgur.webp` | `File:Cp fulgur.png` |
-| `cp_outpost.webp` | `File:Cp outpost.png` |
-| `cppl_gavle.webp` | `File:Cppl gavle.png` |
-| `ctf_pressure.webp` | `File:Ctf pressure.png` |
-| `ctf_sidewinder.webp` | `File:Ctf sidewinder.png` |
-| `htf_marshlands.webp` | `File:Sd Marshlands.png` |
-| `koth_boardwalk.webp` | `File:Koth boardwalk.png` |
-| `koth_databank_snowy.webp` | `File:Koth databank snowy.png` |
-| `koth_demolition.webp` | `File:Koth demolition.png` |
-| `koth_dusker.webp` | `File:Koth Dusker.png` |
-| `koth_fjord.webp` | `File:Koth fjord.png` |
-| `koth_mannhole.webp` | `File:Koth mannhole.png` |
-| `koth_toxic.webp` | `File:Koth toxic.png` |
-| `koth_winter_ridge.webp` | `File:Koth Winter Ridge.png` |
-| `pd_circus.webp` | `File:Pd circus.png` |
-| `pd_nutcracker.webp` | `File:Pd nutcracker.png` |
-| `pl_aquarius.webp` | `File:Pl aquarius.png` |
-| `pl_citadel.webp` | `File:Pl_citadel.png` |
-| `pl_permafrost.webp` | `File:Pl permafrost.png` |
-| `pl_sawtooth.webp` | `File:Pl sawtooth.png` |
-| `plr_matterhorn.webp` | `File:Plr matterhorn.png` |
-| `tow_dynamite.webp` | `File:Tow dynamite.png` |
-| `vsh_outburst.webp` | `File:Vsh outburst.png` |
-| `zi_blazehattan.webp` | `File:Zi blazehattan.png` |

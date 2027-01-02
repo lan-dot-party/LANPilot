@@ -6,6 +6,128 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Ricochet, Deathmatch Classic, Sven Co-op, Natural Selection, The Specialists, Action Half-Life, BrainBread, Base
+  Defense and Vampire Slayer: status, map change, restart, players, kick, ban, message, console, LAN scan, and
+  except on Base Defense limits and map rotation. Tried on real servers without players; see
+  [docs/games/valve.md](docs/games/valve.md#half-life-mods).
+- Garry's Mod, Left 4 Dead, Left 4 Dead 2, Insurgency, Day of Infamy, Black Mesa and Half-Life Deathmatch: Source:
+  status, map change, restart, players, kick, ban, message, console and LAN scan; game types on the first five,
+  limits and map rotation on the last four. Tried on real servers without players; see
+  [docs/games/valve.md](docs/games/valve.md#garrys-mod-left-4-dead-insurgency-black-mesa-and-more).
+- No More Room in Hell, Zombie Panic! Source, Fistful of Frags, Team Fortress 2 Classified, Codename CURE, Dystopia and
+  Empires: status, map change, restart, limits, players, kick, message, console and LAN scan; map rotation on all but
+  Dystopia, ban on all but Zombie Panic! Source, bots on Team Fortress 2 Classified and Dystopia. Tried on real
+  servers without players; see [docs/games/valve.md](docs/games/valve.md#source-mods).
+- IOSoccer, Jabroni Brawl: Episode 3, Pirates, Vikings and Knights II, SourceForts Classic, Zombie Master: Reborn and
+  BrainBread 2: status, map change, restart, limits, map rotation, players, kick, ban, message, console and LAN scan;
+  on Jabroni Brawl also game modes and bots. Military Conflict: Vietnam: status, map change with game modes, restart,
+  message and LAN scan, because its server for Linux answers no command. Tried on real servers without players; see
+  [docs/games/valve.md](docs/games/valve.md#source-mods).
+- Counter-Strike 1.5 and Half-Life Deathmatch on the dedicated server from before Steam (WON, WON2): status, map change,
+  restart, limits, map rotation, players, kick, ban, message, console and LAN scan. Tried on real servers without
+  players; see [docs/games/valve.md](docs/games/valve.md#half-life-and-counter-strike-without-steam).
+- Return to Castle Wolfenstein (iortcw), Wolfenstein: Enemy Territory, ET: Legacy, Soldier of Fortune II and Medal of
+  Honor: Allied Assault: status, map change with game types, restart, limits, players, kick, message, console and LAN
+  scan; map rotation on all but Soldier of Fortune II, ban on all but Medal of Honor, bots (Omni-bot) on ET: Legacy.
+  Tried on real servers without players; see [docs/games/quake3.md](docs/games/quake3.md).
+- Quake II, QuakeWorld (MVDSV with KTX), Quake Live, Warfork and Xonotic: status, map change, restart, limits, players,
+  kick, message, console and LAN scan; game types on all but Quake II, map rotation on Quake II, Warfork and Xonotic, bots
+  on Quake Live, Warfork and Xonotic, ban on all but Quake Live. The passwords of QuakeWorld and Xonotic do not
+  travel over the network. Quake Live's console is reached by ZeroMQ, without a new dependency. Tried on real servers, on
+  Quake II with players; see [docs/games/quake.md](docs/games/quake.md).
+- Minecraft: Java Edition, on the original server and Paper: status with ticks per second, players, kick, ban, message,
+  console with the server's own command list, LAN scan, and a restart for servers that are started again automatically.
+  Tried on real servers with small test clients, the wording also on versions back to 1.7.10; see
+  [docs/games/minecraft.md](docs/games/minecraft.md).
+- Avorion, Palworld, Project Zomboid and Rust: status, players, kick, ban, message and a restart for servers that are started
+  again automatically; console with the server's own command list on all but Palworld, load on Palworld and Rust, LAN scan on
+  all but Palworld. Tried on real servers without players; see [docs/games/survival.md](docs/games/survival.md).
+- ARK: Survival Evolved and Conan Exiles: status, players, kick, ban, message, console, LAN scan, and a restart for servers
+  that are started again automatically. Tried on real servers without players; see
+  [docs/games/survival.md](docs/games/survival.md).
+- Insurgency: Sandstorm and Operation: Harsh Doorstop: status, map change, restart, players, kick, ban, message, console and
+  LAN scan; game types on Sandstorm, bots on Harsh Doorstop. Tried on real servers without players; see
+  [docs/games/unreal4.md](docs/games/unreal4.md).
+- MORDHAU, Squad and Squad 44 (Post Scriptum): status, map and game type change, restart, the next maps, players, kick, ban,
+  message and console, bots on MORDHAU, LAN scan on MORDHAU and Squad 44. Tried on real servers without players; see
+  [docs/games/unreal4.md](docs/games/unreal4.md).
+- HumanitZ and Soulmask: status, players, kick (HumanitZ), ban, message, console and a restart for servers that are started
+  again automatically, LAN scan on Soulmask. Tried on real servers without players; see
+  [docs/games/survival.md](docs/games/survival.md).
+- Killing Floor 2: status with wave and difficulty, map and game type change, restart, map rotation, players, kick, ban, message, console and
+  LAN scan over the game's WebAdmin. Chivalry: Medieval Warfare: status, map change, restart, map rotation as a file, players, kick, ban,
+  message and LAN scan over the game's own RCon. Tried on real servers with a simulated player; see
+  [docs/games/killing-floor-2.md](docs/games/killing-floor-2.md) and [docs/games/chivalry.md](docs/games/chivalry.md).
+- Natural Selection 2 and NS2: Combat: status, map change, restart, map rotation, time on a map, players, kick, ban, message, console and LAN scan over the games'
+  web interface, and bots for Natural Selection 2. Tried on real servers without people; see [docs/games/natural-selection-2.md](docs/games/natural-selection-2.md).
+- Pavlov VR: status, map and game type change, restart, map rotation, players, kick, ban and console. Arma Reforger: status, scenario
+  change, restart, players, kick, ban, console and LAN scan over BattlEye RCon. Tried on real servers without players; see
+  [docs/games/unreal4.md](docs/games/unreal4.md) and [docs/games/arma.md](docs/games/arma.md).
+- The Isle (Evrima): status, players, kick, ban, message and console. The Front: status, console and LAN scan. Both with a restart for
+  servers that are started again automatically. Tried on real servers without players; see
+  [docs/games/survival.md](docs/games/survival.md).
+- 7 Days to Die: status, players, kick, ban, message, console with the server's own command list and LAN scan over its telnet console and information
+  port. Eco: status, players, kick, ban, message and console over RCON and its web server. Satisfactory: status, change between saved games, console and LAN
+  scan over its HTTPS API. All with a restart for servers that are started again automatically. Tried on real servers without players; see
+  [docs/games/survival.md](docs/games/survival.md).
+- Battlefield 1942 and Battlefield Vietnam: status, map and game type change, restart, map rotation, time limit, players, kick, ban,
+  message, console and LAN scan over the remote console both servers have. Tried on real servers with bots, without people; see
+  [docs/games/battlefield.md](docs/games/battlefield.md).
+- San Andreas Multiplayer with its successor open.mp, and Multi Theft Auto: San Andreas: status, game mode or map change, restart, players, kick,
+  ban, message, console and LAN scan; the first two over RCON in the query protocol, Multi Theft Auto over the HTTP functions of its official
+  resources. Tried on real servers without people; see [docs/games/sanandreas.md](docs/games/sanandreas.md).
+- Soldat and Teeworlds 0.7: status, map change with game types, restart, limits, players, kick, ban, message and console; bots on Soldat, map
+  rotation and LAN scan on Teeworlds. Tried on real servers, on Soldat with bots, on Teeworlds with test clients; see
+  [docs/games/soldat.md](docs/games/soldat.md) and [docs/games/teeworlds.md](docs/games/teeworlds.md).
+- HYPERCHARGE: Unboxed: status, map change with game types, restart, list of players and console, over the server's console socket, which has no
+  password. Tried on a real server with its bots; see [docs/games/hypercharge.md](docs/games/hypercharge.md).
+- SCP: Secret Laboratory: status, restart of the round and of the server, players, kick, ban, message and console with the server's own list of commands, over its
+  encrypted query. Tried on a real server with dummies; see [docs/games/scpsl.md](docs/games/scpsl.md).
+- Project CARS: status, choice of the track, length of the race, players, kick, ban, message and LAN scan, over its HTTP API and the Steam query. Tried on a real
+  server without players; see [docs/games/projectcars.md](docs/games/projectcars.md).
+- Wurm Unlimited: status, players, ban, message, opt-in restart and LAN scan, over its Java RMI interface. Tried on a real server without players; see
+  [docs/games/survival.md](docs/games/survival.md#wurm-unlimited).
+- OpenRA (Red Alert, Tiberian Dawn, Dune 2000): status, map change, map rotation, bots, players, kick, ban, message, console and LAN scan. The game has no remote console, so LANPilot joins the empty lobby first and is its host. It starts the match when
+  everybody is ready, is not part of it, and puts map, options and bots back afterwards. Nothing can be controlled during a match. Red Alert tried on a real server with the real game; see [docs/games/openra.md](docs/games/openra.md).
+- Unreal Tournament 4: status, map and game type change, restart, bots, limits, players, kick, message, console without output and LAN scan. The game's remote console only exists inside the game, so LANPilot joins as a spectator while it is
+  needed; the server has to run with `-Lan`. LANPilot does not change the map within half a minute after a match, because the server would crash; a setting of the server prevents that. Tried on a real server with bots and test clients, not with the real
+  game; see [docs/games/unreal-tournament-4.md](docs/games/unreal-tournament-4.md).
+- Vintage Story: status, players, kick, ban, message, console and opt-in restart. The game has no remote console, so LANPilot joins as a player with the right privileges, without entering the world. This only works on servers that do not check
+  accounts (`VerifyPlayerAuth` off). Its player counts towards `MaxClients`. Tried on real servers (1.22, 1.21 and 1.20) with test clients; see [docs/games/survival.md](docs/games/survival.md#vintage-story).
+  New dependency: `zstandard` (BSD license), because the server compresses what it sends.
+- Luanti (Minetest): status, players, kick, message, console, opt-in restart and LAN scan. The game has no remote console, so LANPilot joins as a player with the right privileges, and stays, because
+  every visit is announced to all players. Its player counts towards `max_users`. Tried on real servers (5.18 and 5.10) with test clients; see [docs/games/survival.md](docs/games/survival.md#luanti).
+- Necesse: status, players, kick, ban, message, console, opt-in restart and LAN scan. The game has no remote console, so LANPilot joins for a moment as the server's owner, with a number
+  you choose (`-owner`). It needs a free player's place for that. Tried on a real server with test clients; see [docs/games/survival.md](docs/games/survival.md#necesse).
+- Colony Survival: status, players, ban, message, console, opt-in restart and LAN scan, over the RCON on its game port and its LAN announcement. Tried on a real server with
+  test clients; see [docs/games/survival.md](docs/games/survival.md#colony-survival).
+- Action: Source: status, map change, restart, limits, map rotation, players, kick, ban, message, console and LAN scan. Tried on a real server without players; see
+  [docs/games/valve.md](docs/games/valve.md#source-mods).
+- Pictures for over 3,000 more maps come with LANPilot and need no internet access: previews from the games' own files,
+  pictures from the makers' websites, and views calculated from the map files. Games with one world, such as Minecraft,
+  show a picture of the game. They are not covered by the MIT license; see [NOTICE.md](NOTICE.md).
+- Maps that several games have as the very same file share their picture, for example Half-Life's maps in its mods: a
+  picture found or uploaded for one game is shown in the others, unless they have their own.
+- [origins.tsv](src/lanpilot/web/static/maps/origins.tsv): where each picture that comes with LANPilot is from and who
+  holds the rights.
+- [docs/protocols/](docs/protocols/README.md): what the servers send, for other projects.
+
+### Changed
+
+- For adapters: `GoldSrcEngine` holds what every GoldSrc game can do; `GoldSrcAdapter` adds limits and map
+  rotation. The same on Source: `SourceEngine` and `SourceAdapter`; `Source1Players` has the players without the
+  scripts that tell teams and scores, and `SourceBase` what works without answers from the console.
+
+### Fixed
+
+- GoldSrc: on a busy server LANPilot could take the first part of the map list for the whole list.
+- Map rotation on servers with ReHLDS (common for Counter-Strike 1.6): LANPilot could not read the server's list.
+- The LAN scan showed at most 8 servers of one host; now it is 32.
+- With several dozen servers some map lists stayed empty after a start ("database is locked"). LANPilot now stores
+  them one after the other and tries again if the database is busy.
+
 ## [1.3.1] - 2026-12-29
 
 ### Added

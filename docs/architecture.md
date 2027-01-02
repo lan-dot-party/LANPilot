@@ -47,7 +47,7 @@ _State: decided; web, database and configuration parts in use since step 1.1._
 | Live updates | Server-sent events | one-way status stream is enough |
 | Status queries | `opengsq` (A2S: own client) | MIT, covers nearly all games; its A2S parser inflates compressed answers without a limit |
 | Crypto | `argon2-cffi`, `cryptography` | password hashing, credential encryption |
-| HTTP client | `aiohttp` (already required by `opengsq`) | image fetching and the Unreal WebAdmin |
+| HTTP client | `aiohttp` (already required by `opengsq`) | image fetching, the Unreal WebAdmin, Palworld's REST API, Satisfactory's HTTPS API, Eco's web server, the WebSockets of ElDewrito and Rust |
 | Images | `Pillow` | re-encoding of fetched and uploaded images |
 
 GPL-licensed libraries are not used (see [CONTRIBUTING.md](../CONTRIBUTING.md)).
@@ -105,30 +105,86 @@ src/lanpilot/
     events.py ✔             EventBus for live updates
     secrets.py ✔            key loading, SecretBox (AES-256-GCM)
     redaction.py ✔          keeps known secrets out of the log
-    transports/a2s.py ✔           the A2S_INFO status query (single datagram, bounded)
+    transports/a2s.py ✔           the A2S_INFO status query, and A2S_RULES (single datagram, bounded)
     transports/goldsrc_rcon.py ✔  RCON over UDP for GoldSrc servers
     transports/source_rcon.py ✔   RCON over TCP for Source and Source 2 servers
     transports/gbxremote.py ✔     GBXRemote 2 (XML-RPC over TCP) for Trackmania
     transports/uweb.py ✔          WebAdmin of Unreal servers: HTTP Basic auth, form parsing
+    transports/chivalry.py ✔      Chivalry: Medieval Warfare: its own RCon (TCP), one connection per call
+    transports/spark.py ✔         Natural Selection 2, NS2: Combat: web interface (HTTP Digest, JSON), one connection per request
+    transports/refractor.py ✔     Battlefield 1942 and Vietnam: their remote console (TCP), open until a map is loaded
+    transports/samp.py ✔          SA-MP and open.mp: query and RCON in one protocol (UDP)
+    transports/mta.py ✔           Multi Theft Auto: functions of the server's resources over HTTP, one open connection
+    transports/textconsole.py ✔   what the text consoles of Soldat and Teeworlds share: one line, one connection, hanging up when idle
+    transports/soldat.py ✔        Soldat: admin console with its binary status (TCP)
+    transports/teeworlds.py ✔     Teeworlds 0.7: external console (TCP), information with tokens (UDP)
+    transports/openra.py ✔        OpenRA: a client in the lobby (TCP), LAN beacon (UDP)
+    transports/consolesocket.py ✔  HYPERCHARGE: Unboxed: console socket with JSON answers (TCP)
+    transports/scpsl.py ✔         SCP: Secret Laboratory: encrypted query (TCP)
+    transports/projectcars.py ✔   Project CARS: HTTP API
+    transports/luanti.py ✔  Luanti: reliable packets, login (SRP), a player who stays on the server and runs chat commands (UDP)
+    transports/vintagestory.py ✔  Vintage Story: login without an account, a player who stays half way in and runs chat commands (TCP, Zstandard)
+    transports/necesse.py ✔  Necesse: status, short visits as the owner over the game connection (UDP)
+    transports/colonysurvival.py ✔  Colony Survival: RCON on the game port (TCP), LAN announcement (UDP, LZ4)
+    transports/javarmi.py ✔       Java RMI: calls of methods, and a reader that only takes answers apart (TCP)
     transports/quake3.py ✔        getstatus and RCON of id Tech 3 servers (UDP)
+    transports/quake.py ✔         its relatives: QuakeWorld and DarkPlaces RCON, status of Quake II and QuakeWorld
+    transports/zmtp.py ✔          a ZeroMQ DEALER socket with name and password (ZMTP 3.0, TCP)
+    transports/quakelive.py ✔     Quake Live's console on top of it
+    transports/minecraft.py ✔     Minecraft: server list ping (TCP) and query (UDP)
+    transports/avorion.py ✔       Avorion: the query of its LAN browser (UDP)
+    transports/webrcon.py ✔       Rust: WebRcon (JSON over a WebSocket, aiohttp)
+    transports/palworld.py ✔      Palworld: REST API (HTTP, aiohttp)
+    transports/theisle.py ✔       The Isle: Evrima: numbered commands (TCP)
+    transports/sevendays.py ✔     7 Days to Die: telnet console and information port (TCP)
+    transports/satisfactory.py ✔  Satisfactory: HTTPS API (aiohttp) and status query (UDP)
+    transports/eco.py ✔           Eco: status from its web server (HTTP)
+    transports/thefront.py ✔      The Front: service port without a password (TCP)
+    transports/pavlov.py ✔        Pavlov VR: console with JSON answers (TCP)
+    transports/battleye.py ✔      BattlEye RCon as Arma Reforger speaks it (UDP)
     transports/dewrito.py ✔       ElDewrito: HTTP status server, RCON over a WebSocket (aiohttp)
     transports/ue3net.py ✔        game connection of Unreal Engine 3 servers (UDP), as a spectator
     transports/udk_beacon.py ✔    LAN beacon of one Unreal Engine 3 server (UDP 14001)
+    transports/ue4net.py ✔        game connection and beacons of Unreal Engine 4 servers (UDP), as a spectator
+    transports/ue4lan.py ✔        LAN search of Unreal Engine 4 servers (UDP 14808)
   games/demo.py ✔           simulated server
   testing/contract.py ✔     check_adapter() for adapter authors
   testing/goldsrc.py ✔      simulator of a GoldSrc server (status query and RCON)
   testing/source.py ✔       simulator of CS:Source, CS:GO and CS2 servers (query, Source RCON)
   testing/gbxremote.py ✔    simulator of TrackMania Forever and Sunrise servers (GBXRemote 2)
   testing/uweb.py ✔         simulators of the UT99/UT2004 WebAdmin + GameSpy query, and UT3
+  testing/killingfloor2.py ✔  simulator of Killing Floor 2's WebAdmin, on top of the one of UT3
+  testing/chivalry.py ✔     simulator of a Chivalry server (RCon, Steam query and LAN beacon)
+  testing/battlefield.py ✔  simulator of both Battlefield servers (remote console and GameSpy query)
+  testing/sanandreas.py ✔   simulators of SA-MP or open.mp, and of Multi Theft Auto (HTTP and queries)
+  testing/textconsole.py ✔  simulators of Soldat and Teeworlds
+  testing/openra.py ✔  simulator of an OpenRA server: lobby, start of a match, beacon; a client for tests
+  testing/hypercharge.py ✔  simulator of HYPERCHARGE: Unboxed, which reads once per frame
+  testing/scpsl.py ✔  simulator of the query of SCP: Secret Laboratory
+  testing/projectcars.py ✔  simulator of a Project CARS server: HTTP API and Steam query
+  testing/luanti.py ✔  simulator of a Luanti server: packets, login, players, chat commands
+  testing/vintagestory.py ✔  simulator of a Vintage Story server: login, players, chat commands
+  testing/necesse.py ✔  simulator of a Necesse server: status, joining, commands
+  testing/colonysurvival.py ✔  simulator of a Colony Survival server: RCON and announcement
+  testing/wurm.py ✔  simulator of a Wurm Unlimited server: RMI registry, interface and Steam query
+  testing/spark.py ✔        simulator of a Spark server (web interface and Steam query)
   testing/lan.py ✔          simulators of the LAN discovery answers of Trackmania and Unreal
   testing/rcon_players.py ✔ players, kicks and bans for the RCON simulators
   testing/valve_bots.py ✔   bots of the RCON simulators (bot_quota and so on)
   testing/command_lists.py ✔  answers to cvarlist, cmdlist and /help for the simulators
   testing/valve_match.py ✔  limits, game modes, chat and nextlevel of the RCON simulators
-  testing/quake3.py ✔       simulator of Quake 3 and the Call of Duty servers
+  testing/quake3.py ✔       simulator of Quake 3, Call of Duty, Wolfenstein, SoF II and Medal of Honor
+  testing/quake.py ✔        simulators of Quake II, QuakeWorld, Warfork, Xonotic and Quake Live
+  testing/minecraft.py ✔    simulator of a Minecraft server (status, query and RCON), also as Paper and before 1.13
+  testing/survival.py ✔     simulators of ARK, Avorion, Conan Exiles, HumanitZ, Project Zomboid, Palworld, Rust and Soulmask servers
+  testing/unreal4.py ✔      simulators of Insurgency: Sandstorm, Operation: Harsh Doorstop, MORDHAU, Squad and Squad 44 servers
+  testing/survival_own.py ✔ simulators of 7 Days to Die, Eco and Satisfactory servers
+  testing/own_rcon.py ✔     simulators of The Isle, Pavlov VR, Arma Reforger and The Front, each with a remote control of its own
   testing/eldewrito.py ✔    simulator of an ElDewrito server (status server and RCON WebSocket)
   testing/ue3net.py ✔       server side of the Unreal Engine 3 game connection, with a bad network
   testing/toxikk.py ✔       simulator of a TOXIKK server (LAN beacon and game connection)
+  testing/ue4net.py ✔       the server side of the Unreal Engine 4 game connection
+  testing/ut4.py ✔          simulator of an Unreal Tournament 4 server (game, beacon, LAN search)
   auth/
     roles.py ✔      Role enum with ordering (viewer < operator < admin)
     passwords.py ✔  Argon2id hashing, policy, dummy verification
@@ -146,10 +202,23 @@ src/lanpilot/
                                     RconBots, RconLimits, RconChat
   games/valve/commands.py ✔         cvarlist and cmdlist, texts for GoldSrc commands
   games/valve/goldsrc.py ✔          GoldSrcAdapter: what every GoldSrc game shares
-  games/valve/source.py ✔           SourceAdapter, Source1PlayerControl: what Source games share
+  games/valve/goldsrcmods.py ✔      Ricochet, Deathmatch Classic, Sven Co-op and the Half-Life mods
+  games/valve/source.py ✔           SourceBase, SourceEngine, SourceAdapter, Source1Players,
+                                    Source1PlayerControl: what Source games share
+  games/valve/gametypes.py ✔        GameTypesInStatus: maps loaded with a game type
+  games/valve/garrysmod.py ✔        Garry's Mod
+  games/valve/conflictvietnam.py ✔  Military Conflict: Vietnam (its server answers no command)
+  games/valve/jabroni.py ✔          Jabroni Brawl: Episode 3
+  games/valve/insurgency.py ✔       Insurgency, Day of Infamy
+  games/valve/left4dead.py ✔        Left 4 Dead, Left 4 Dead 2
   games/valve/halflife.py ✔         Half-Life DM, TFC, Day of Defeat, Opposing Force, CS: CZ
   games/valve/scripted.py ✔         ScriptedRotation: the map cycle file of the Source 1 games
-  games/valve/sourcegames.py ✔      Day of Defeat: Source, HL2: Deathmatch, Team Fortress 2
+  games/valve/sourcegames.py ✔      Day of Defeat: Source, HL2: Deathmatch, Team Fortress 2,
+                                    HL Deathmatch: Source, Black Mesa
+  games/valve/sourcemods.py ✔       No More Room in Hell, Zombie Panic!, Fistful of Frags, TF2
+                                    Classified, Codename CURE, Dystopia, Empires, IOSoccer,
+                                    Pirates, Vikings and Knights II, SourceForts Classic,
+                                    Zombie Master: Reborn, BrainBread 2, Action: Source
   games/counterstrike/goldsrc.py ✔  Counter-Strike 1.6
   games/counterstrike/source.py ✔   CS:Source, CS:GO, CS2 (game modes, CS2's workshop maps)
   games/counterstrike/modes.py ✔    the game modes of CS:GO and CS2 and their stock maps
@@ -158,23 +227,55 @@ src/lanpilot/
   games/trackmania/forever.py ✔     TrackMania Nations/United Forever
   games/trackmania/sunrise.py ✔     TrackMania Original, Sunrise (eXtreme), Nations ESWC
   games/trackmania/discovery.py ✔   finding Forever and Sunrise (UDP session query)
-  games/unreal/commands.py ✔        the known console commands of UT99, UT2004, UT3, TOXIKK
+  games/unreal/commands.py ✔        the known console commands of UT99, UT2004, UT3, UT4, Killing Floor 2, TOXIKK
   games/unreal/common.py ✔          GameSpy status, map name, game class and URL option rules
   games/unreal/webadmin.py ✔        WebAdminAdapter: what UT99 and UT2004 share
   games/unreal/ut2004.py ✔, ut99.py ✔   Unreal Tournament 2004 and UT99
+  games/unreal/ue3admin.py ✔        Ue3WebAdmin: what UT3 and Killing Floor 2 share
   games/unreal/ut3.py ✔             Unreal Tournament 3 (status and control over its WebAdmin)
-  games/unreal/discovery.py ✔       LAN beacons of UT99, UT2004 and UT3 (and TOXIKK: find_beacons())
-  games/quake3/common.py ✔          Quake3FamilyAdapter, IpBanAdapter, status parsing, LAN scan
+  games/unreal/killingfloor2.py ✔   Killing Floor 2 (the same, with the map cycle in the server's file)
+  games/unreal/chivalry.py ✔        Chivalry: Medieval Warfare (Steam query or LAN beacon, its own RCon)
+  games/unreal/discovery.py ✔       LAN beacons of UT99, UT2004 and UT3 (and TOXIKK, Chivalry: find_beacons())
+  games/battlefield/common.py ✔     BattlefieldAdapter: what both Battlefield games share
+  games/battlefield/bf1942.py ✔, vietnam.py ✔, maps.py ✔, commands.py ✔   the two games, their stock maps and console commands
+  games/sanandreas/samp.py ✔, mta.py ✔   San Andreas Multiplayer with open.mp, and Multi Theft Auto
+  games/soldat.py ✔, teeworlds.py ✔   Soldat; Teeworlds 0.7
+  games/openra.py ✔                 OpenRA: LANPilot as the host of the lobby; one class per game
+  games/scpsl.py ✔, projectcars.py ✔   SCP: Secret Laboratory; Project CARS
+  games/spark/common.py ✔           SparkAdapter: what Natural Selection 2 and NS2: Combat share
+  games/spark/adapter.py ✔          the two games: bots, which map comes next, known console commands
+  games/quake3/common.py ✔          Quake3FamilyAdapter, IpBanAdapter, NextMapRotation, status parsing, LAN scan
   games/quake3/commands.py ✔        cmdlist and cvarlist (dvarlist), texts for the commands
   games/quake3/quake3.py ✔          Quake III Arena
   games/quake3/callofduty.py ✔      Call of Duty 1, UO, 2, 4, World at War
+  games/quake3/wolfenstein.py ✔     Return to Castle Wolfenstein, Enemy Territory, ET: Legacy with Omni-bot
+  games/quake3/sof2.py ✔            Soldier of Fortune II
+  games/quake3/medalofhonor.py ✔    Medal of Honor: Allied Assault
+  games/quake/common.py ✔           QuakeAdapter: what the relatives of Quake 3 share, LAN scan
+  games/quake/quake2.py ✔, quakeworld.py ✔, warfork.py ✔, xonotic.py ✔, quakelive.py ✔   one game each
   games/eldewrito.py ✔              ElDewrito (Halo Online)
   games/factorio/adapter.py ✔       Factorio (status, players, achievement-safe console, restart)
   games/factorio/lan.py ✔           Factorio LAN announcements and info reply
+  games/minecraft/adapter.py ✔      Minecraft: Java Edition (status, players, message, console, restart)
+  games/minecraft/commands.py ✔     its help, and texts for its commands
+  games/survival/common.py ✔        one world per server: map list, opt-in restart, console instead of a silent query
+  games/common.py ✔                 texts of a server, and the search with the Steam query, for games of several families
+  games/survival/ark.py ✔, avorion.py ✔, colonysurvival.py ✔, conan.py ✔, eco.py ✔, humanitz.py ✔, luanti.py ✔, necesse.py ✔, palworld.py ✔, rust.py ✔, satisfactory.py ✔, sevendays.py ✔, soulmask.py ✔, thefront.py ✔, theisle.py ✔, vintagestory.py ✔, wurm.py ✔, zomboid.py ✔   one game each
+  games/unreal4/common.py ✔         status from the Steam query and the console, console without the engine's quit
+  games/unreal4/sandstorm.py ✔      Insurgency: Sandstorm: scenarios as levels with game types
+  games/unreal4/harshdoorstop.py ✔  Operation: Harsh Doorstop: table of its maps, bots
+  games/unreal4/mordhau.py ✔        MORDHAU: table of its maps and their titles, map list, bots
+  games/unreal4/pavlov.py ✔         Pavlov VR: table of its maps, map rotation in the server's file
+  games/unreal4/hypercharge.py ✔    HYPERCHARGE: Unboxed: table of its maps, status from the game's objects
+  games/unreal4/squad.py ✔          Squad (layers, console only) and Squad 44 (table of its maps)
+  games/arma/reforger.py ✔          Arma Reforger: table of its scenarios, remembers the one it loaded
   games/toxikk/adapter.py ✔         TOXIKK (status, maps, restart, players, kick, console)
   games/toxikk/session.py ✔         one visit to a TOXIKK server: controller, players, map vote
   games/toxikk/netfields.py ✔       numbers of its classes and fields, generated by
                                     scripts/build_toxikk_netfields.py from the game's packages
+  games/ut4/adapter.py ✔            Unreal Tournament 4 (status, maps, restart, players, kick, bots, limits, console)
+  games/ut4/session.py ✔            the question to its beacon, and one visit to the server
+  games/ut4/maps.py ✔               its game types and the maps that come with it
   catalog/ ✔        <family>.toml: stock map names per adapter id; unreal-archive.json.gz:
                     Unreal Archive image index (package data)
   testing/ (planned) simulators for the other protocols
@@ -202,8 +303,8 @@ releases it.
 | `bot_options` | `BotOptions`: what can be set about bots; required with `BOTS`, else `None` |
 | `common_game_types` | game types every listed map without a `game_type` can be loaded with |
 | `unplayable_maps` | pattern of maps the server lists although nobody plays them (campaign, tests) |
-| `limits_shared` | whether one set of variables holds the limits of all game types (Quake 3) |
-| `limits_saved_by_game` | whether the game itself saves its limits in its configuration file (UT99, UT3) |
+| `limits_shared` | whether one set of variables holds the limits of all game types (Quake 3, Soldier of Fortune II, Medal of Honor) |
+| `limits_saved_by_game` | whether the game itself saves its limits in its configuration file (UT99, UT3, Natural Selection 2, NS2: Combat) |
 | `rotation_storage` | `RotationStorage`: where the server keeps the order of its maps; required with `ROTATION`, else `None` |
 | `rotation_scope` | `RotationScope`: one list (`PLAIN`), one whose entries name a game type (`MIXED`) or one list per game type (`PER_GAME_TYPE`) |
 | `rotation_takes_next` | whether `set_rotation()` can say which map comes next (not UT99, UT2004, UT3) |
@@ -332,14 +433,17 @@ of its own (15 s), so it delays neither the status nor a waiting page.
 |---|---|---|---|
 | CS:Source, CS:GO, CS2 | fill or fixed: `bot_quota`, `bot_quota_mode` | `bot_difficulty` 0–3 | at once, the bots are replaced |
 | Team Fortress 2 | fill or fixed: `tf_bot_quota`, `tf_bot_quota_mode` | `tf_bot_difficulty` 0–3 | at once, the bots are replaced |
+| Jabroni Brawl | fill or fixed: `jb_bot_quota`, `jb_bot_quota_mode` | `jb_bot_difficulty` 0–3 | at once, the bots are kicked one by one and replaced |
 | Condition Zero | fixed: `bot_quota` | `bot_difficulty` 0–3 | at once, the bots are replaced |
 | Quake III Arena | fill: `bot_minplayers` (half of it in team modes) | `g_spSkill` 1–5 | at once, the bots are replaced |
+| ET: Legacy (Omni-bot) | fill: `bot maxbots` | `bot difficulty` 1–6 | at once, the bots are replaced |
 | UT99 | fill: `MinPlayers` (0–16) | `ChallengeBotInfo.Difficulty` 0–7 | for bots that join from then on |
 | UT2004 | fill: `MinPlayers` (0–32) | `GameDifficulty` 0–7 | with the next map |
 | UT3 | fill: `AddBots`, `KillBots` | `?Difficulty=` 0–7 | with the next map LANPilot loads |
 | TOXIKK | fill: `AddBots`, `KillBots` | `?Difficulty=` 0–7 | with the next map LANPilot loads |
+| Unreal Tournament 4 | fill, during a match only: `SetBotCount`, `KillBots` | `?Difficulty=` 0–7 | with the next map LANPilot loads |
 
-UT3 and TOXIKK know the difficulty only as an option of the level, so their adapters remember
+UT3, UT4 and TOXIKK know the difficulty only as an option of the level, so their adapters remember
 the settings and add `?NumPlay=…?Difficulty=…` when LANPilot changes the map or reloads the
 level; `forget_bots()` drops them when an operator lets the server decide. The level is never
 loaded just for the bots.
@@ -373,19 +477,37 @@ operator lets the server decide.
 
 | Game | Limits | Take effect |
 |---|---|---|
-| CS 1.6, Condition Zero, CS:Source, TF2 | `mp_timelimit`, `mp_maxrounds`, `mp_winlimit` | at once |
+| CS 1.5, CS 1.6, Condition Zero, CS:Source, TF2, TF2 Classified | `mp_timelimit`, `mp_maxrounds`, `mp_winlimit` | at once |
 | CS:GO, CS2 | `mp_timelimit`, `mp_maxrounds` (not in Arms Race and Deathmatch; none in Danger Zone) | at once |
-| Half-Life DM, Opposing Force, TFC, HL2:DM | `mp_timelimit`, `mp_fraglimit` | at once |
-| Day of Defeat, DoD:S | `mp_timelimit` | at once |
+| Insurgency, Day of Infamy | `mp_timelimit`, `mp_maxrounds`, `mp_winlimit` (not when the people play together); the game type sets the rounds with every map | at once |
+| Dystopia | `mp_timelimit`, `mp_rounds` | at once |
+| Action: Source | `mp_timelimit`, `mp_fraglimit`, `mp_maxrounds` | at once |
+| Black Mesa | `mp_timelimit` in seconds, `mp_fraglimit` | with the next match |
+| Half-Life DM (also WON), HL DM: Source, Opposing Force, TFC, HL2:DM, Ricochet, Deathmatch Classic, The Specialists, Action Half-Life, BrainBread | `mp_timelimit`, `mp_fraglimit` | at once |
+| Day of Defeat, DoD:S, Sven Co-op, Natural Selection, Vampire Slayer, No More Room in Hell, Zombie Panic!, Fistful of Frags, Codename CURE, Empires, Jabroni Brawl, Pirates, Vikings and Knights II, SourceForts Classic | `mp_timelimit` | at once |
+| IOSoccer | `mp_timelimit_match` | at once |
+| Zombie Master: Reborn | `mp_timelimit`, `zm_mp_roundlimit` | at once |
+| BrainBread 2 | a time limit per kind of map, `mp_timelimit_arena` and so on, at least 10 minutes | at once |
 | Quake III Arena | `timelimit`, `fraglimit` or `capturelimit` | at once |
+| Return to Castle Wolfenstein, Enemy Territory, ET: Legacy | `g_userTimeLimit` and `timelimit`; the first also with every map change, because every map sets a time of its own | at once; in Stopwatch when the map starts again |
+| Soldier of Fortune II | `timelimit`, `scorelimit` | at once |
+| Medal of Honor | `timelimit`, `fraglimit` or `roundlimit` | at once |
+| Quake II, QuakeWorld | `timelimit`, `fraglimit`; KTX allows 1 to 30 minutes | at once |
+| Warfork | `g_timelimit`, `g_scorelimit` | at once; every map change by LANPilot brings the game type's own |
+| Xonotic | `timelimit`, `fraglimit`, and both with `_override` for the next maps | at once |
+| Quake Live | `timelimit` and `fraglimit`, `capturelimit`, `roundlimit` or `scorelimit` | at once; every map change brings the factory's own |
 | Call of Duty (all) | `scr_<type>_timelimit`, `scr_<type>_scorelimit` | at once; the score of United Offensive's own game types with the next match |
+| Battlefield 1942, Battlefield Vietnam | `admin.timeLimit` in seconds, for one round | at once; every map change brings the server's own |
 | UT2004 (stock game types except Assault, Invasion, Last Man Standing) | `?TimeLimit=`, `?GoalScore=` | with the next map LANPilot loads |
 | UT99 (all but Assault) | `?TimeLimit=`, `?FragLimit=` or `?GoalTeamScore=` | with the next map LANPilot loads |
 | UT3 (the six stock game types) | `?TimeLimit=`, `?GoalScore=` | with the next map LANPilot loads |
 | TOXIKK | `?TimeLimit=`, `?GoalScore=` | with the next map LANPilot loads |
+| Unreal Tournament 4 | `?TimeLimit=`, `?GoalScore=` | with the next map LANPilot loads |
 | Trackmania | `Set…Limit` and `SetNbLaps` of the mode | with the next track |
 
-ElDewrito keeps its limits in the files of the game variants, Factorio has no match.
+ElDewrito keeps its limits in the files of the game variants, Factorio, Minecraft and the survival games have no match, on Base Defense
+a win or a defeat ends the map, Insurgency: Sandstorm and Operation: Harsh Doorstop take theirs from files or for one scenario, on Pavlov VR and Arma Reforger they belong to the console and the scenario, Left 4 Dead follows its campaigns, on Garry's Mod every game mode has settings
+of its own, and Military Conflict: Vietnam does not answer what its limits are.
 
 ### Map rotation
 
@@ -403,17 +525,26 @@ How the list gets to the server (`RotationStorage`):
 
 | Storage | Games | Way | Without LANPilot |
 |---|---|---|---|
-| `FILE` | CS 1.6, Condition Zero, Half-Life DM, TFC, Day of Defeat, Opposing Force | `motd_write` into `mapcycle.txt` | stays |
+| `FILE` | CS 1.5, CS 1.6, Condition Zero, Half-Life DM (also WON), TFC, Day of Defeat, Opposing Force, Ricochet, Deathmatch Classic, Sven Co-op, Natural Selection, The Specialists, Action Half-Life, BrainBread, Vampire Slayer | `motd_write` into `mapcycle.txt` | stays |
 | `FILE` | UT99, UT2004 | map lists of the WebAdmin, per game type; the game writes its ini file | stays |
+| `FILE` | Killing Floor 2 | the active map cycle, on a page of the WebAdmin; the game writes its ini file | stays; players vote, too |
+| `FILE` | Natural Selection 2, NS2: Combat | `setmapcycle` of the web interface; the game writes `MapCycle.json` | stays; Natural Selection 2 takes the first map after every round, so LANPilot turns the list after every map change |
 | `MEMORY` | Call of Duty (all) | `sv_mapRotation`, `sv_mapRotationCurrent` | until the server restarts |
 | `MEMORY` | TrackMania Forever and Sunrise | `RemoveChallengeList`, `AddChallengeList` | until the server restarts |
-| `STEERED` | CS:Source, HL2:DM, DoD:S, TF2 | a map cycle file written by the console command `script`, named in `mapcyclefile` again after every map change; `nextlevel` would end the match with the first round | the server follows its own list, or goes on in LANPilot's order if its configuration leaves `mapcyclefile` alone |
-| `STEERED` | CS:GO, CS2 | `nextlevel`, named again after every map change | the server follows its own list |
-| `STEERED` | Quake III Arena | `nextmap`, named again after every map change | the server follows its own list |
-| `BY_HAND` | UT3 | LANPilot reads the list and gives out the file | – |
+| `STEERED` | CS:Source, HL2:DM, DoD:S, TF2, HL DM: Source, TF2 Classified, Fistful of Frags | a map cycle file written by the console command `script`, named in `mapcyclefile` again after every map change; `nextlevel` would end the match with the first round | the server follows its own list, or goes on in LANPilot's order if its configuration leaves `mapcyclefile` alone |
+| `STEERED` | CS:GO, CS2, Black Mesa, No More Room in Hell, Zombie Panic!, Codename CURE, Empires, IOSoccer, Jabroni Brawl, Pirates, Vikings and Knights II, SourceForts Classic, Zombie Master: Reborn, BrainBread 2, Action: Source, Insurgency, Day of Infamy | `nextlevel`, named again after every map change; on the last two with the game type and an empty `sv_playlist` | the server follows its own list |
+| `STEERED` | Quake III Arena, Return to Castle Wolfenstein, Enemy Territory, ET: Legacy | `nextmap`, named again after every map change; `nextcampaign` while a campaign runs | the server follows its own list |
+| `STEERED` | Battlefield 1942, Battlefield Vietnam | `admin.setNextLevel`, named again after every map change; the server cannot be asked for it, so the adapter remembers it until the console's connection ends, which every map change does | the server goes on in its own list behind the map it was told |
+| `STEERED` | OpenRA | the adapter itself loads the map when a new lobby opens after a match, if LANPilot is the host | the server goes back to its first map |
+| `MEMORY` | Medal of Honor | `sv_maplist`, and `nextmap` for the first one | until the server restarts |
+| `MEMORY` | Quake II | `sv_maplist` | until the server restarts |
+| `MEMORY` | Warfork | `g_maplist` with `g_maprotation 1` | until the next `map` command, which LANPilot follows up |
+| `MEMORY` | Xonotic | `g_maplist` with `g_maplist_votable`, `g_maplist_shuffle` and `g_maplist_selectrandom` 0 | until the server restarts |
+| `BY_HAND` | UT3, Chivalry | LANPilot reads the list and gives out the file | – |
 
-TOXIKK and ElDewrito have no fixed order (the players vote), Factorio has no matches; the server
-page says so.
+TOXIKK, Unreal Tournament 4, ElDewrito and Quake Live have no fixed order (the players vote), on QuakeWorld a match ends on its map, Factorio, Minecraft and the survival games have no matches, Base Defense
+does not change the map by the clock, Left 4 Dead and Garry's Mod change it by rules of their own, Dystopia
+only follows its own file, as do Insurgency: Sandstorm and Operation: Harsh Doorstop, a scenario of Arma Reforger goes on until somebody loads another one, and Military Conflict: Vietnam does not tell which map comes next; the server page says so.
 
 Another tool, for example a playbook, may change the list. LANPilot reads it on the same occasions
 as bots and limits and when an operator opens the page, and compares (`rotation.standing()`):
@@ -443,8 +574,8 @@ _State: implemented (step 7.9)._ `Actions.say()` reduces what an operator typed 
 printable text of at most `chat_max_length` characters and audits it. What could end the command
 or start another one differs per engine, so each adapter makes the text harmless itself: Source
 and CS2 read `;` as the next command and `//` as a comment, Quake 3 and Call of Duty show ASCII
-only, UT3 and TOXIKK chain commands with `|`, in Trackmania `$` starts a formatting code, and on Factorio
-a line that starts with `/` is a command. The contract test sends all of these.
+only, UT3 and TOXIKK chain commands with `|`, in Trackmania `$` starts a formatting code, on Factorio
+a line that starts with `/` is a command, in Minecraft's `say` `@a` stands for all players, Avorion and Project Zomboid group words with quotes, and ARK breaks letters outside ASCII. The contract test sends all of these.
 
 ### Map lists
 
@@ -484,14 +615,44 @@ measured._
 | Protocol | Games | Implementation | State |
 |---|---|---|---|
 | Status query | all | `opengsq`; A2S_INFO: `core/transports/a2s.py` | A2S used by every GoldSrc and Source adapter (`games/valve/`, `games/counterstrike/`) |
-| GoldSrc RCON (UDP) | Counter-Strike 1.6, Condition Zero, Half-Life DM, TFC, Day of Defeat, Opposing Force | `core/transports/goldsrc_rcon.py` | ✔ |
-| Source RCON (TCP) | CS:Source, CS:GO, CS2, Day of Defeat: Source, HL2: Deathmatch, Team Fortress 2, Factorio | `core/transports/source_rcon.py` | ✔ |
+| GoldSrc RCON (UDP) | Counter-Strike 1.6, Condition Zero, Half-Life DM, TFC, Day of Defeat, Opposing Force, Sven Co-op and eight more mods | `core/transports/goldsrc_rcon.py` | ✔ |
+| Source RCON (TCP) | CS:Source, CS:GO, CS2, Day of Defeat: Source, HL2: Deathmatch, Team Fortress 2, Garry's Mod, Left 4 Dead 1 and 2, Insurgency, Day of Infamy, Black Mesa, HL Deathmatch: Source, No More Room in Hell, Zombie Panic! Source, Fistful of Frags, Team Fortress 2 Classified, Codename CURE, Dystopia, Empires, IOSoccer, Jabroni Brawl: Episode 3, Pirates, Vikings and Knights II, SourceForts Classic, Zombie Master: Reborn, BrainBread 2, Action: Source, Military Conflict: Vietnam, Factorio, Minecraft, ARK, Avorion, Conan Exiles, Project Zomboid, HumanitZ, Soulmask, Insurgency: Sandstorm, Operation: Harsh Doorstop, MORDHAU, Squad, Squad 44 | `core/transports/source_rcon.py` | ✔ |
 | GBXRemote / XML-RPC (TCP 5000) | Trackmania | `core/transports/gbxremote.py`, encoding via `xmlrpc.client` | ✔ (TMNF measured) |
-| UWeb WebAdmin (HTTP) | UT99, UT2004, UT3 | `core/transports/uweb.py` (aiohttp, `html.parser`) | ✔ |
+| UWeb WebAdmin (HTTP) | UT99, UT2004, UT3, Killing Floor 2 | `core/transports/uweb.py` (aiohttp, `html.parser`) | ✔ |
+| Own RCon (TCP, binary) + A2S_INFO or LAN beacon | Chivalry: Medieval Warfare | `core/transports/chivalry.py`, `udk_beacon.py` | ✔ (with a simulated player) |
+| Web interface (HTTP Digest, JSON) + A2S_INFO | Natural Selection 2, NS2: Combat | `core/transports/spark.py` (aiohttp), `a2s.py` | ✔ |
+| Own remote console (TCP, binary) + GameSpy query (UDP) | Battlefield 1942, Battlefield Vietnam | `core/transports/refractor.py`, `opengsq` `GameSpy1` | ✔ (without players) |
+| SA-MP query with RCON (UDP) | San Andreas Multiplayer, open.mp | `core/transports/samp.py` | ✔ (with bots) |
+| Resource functions (HTTP Basic, JSON) + All-Seeing Eye query (UDP) | Multi Theft Auto: San Andreas | `core/transports/mta.py` (aiohttp), `opengsq` `ASE` | ✔ (without players) |
+| Admin console (TCP) | Soldat | `core/transports/soldat.py` | ✔ (with bots) |
+| External console (TCP) + information query (UDP) | Teeworlds 0.7 | `core/transports/teeworlds.py` | ✔ (with test clients) |
+| game connection (TCP) + LAN beacon (UDP) | OpenRA | `core/transports/openra.py` | ✔ (with the real game) |
 | GameSpy query (UDP) | UT99, UT2004 | `opengsq` `GameSpy1` | used by `ut99`, `ut2004` |
-| Quake 3 RCON + getstatus (UDP) | Quake III Arena, Call of Duty 1, UO, 2, 4, World at War | `core/transports/quake3.py` | ✔ |
+| Quake 3 RCON + getstatus (UDP) | Quake III Arena, Call of Duty 1, UO, 2, 4, World at War, Return to Castle Wolfenstein, Enemy Territory, ET: Legacy, Soldier of Fortune II, Medal of Honor | `core/transports/quake3.py` | ✔ |
+| Quake II, QuakeWorld, Warfork and DarkPlaces RCON + status (UDP) | Quake II, QuakeWorld, Warfork, Xonotic | `core/transports/quake.py` | ✔ |
+| ZeroMQ console (ZMTP 3.0, TCP) + A2S_INFO | Quake Live | `core/transports/zmtp.py`, `quakelive.py` | ✔ |
+| Server list ping (TCP), GameSpy 4 query (UDP) | Minecraft: Java Edition | `core/transports/minecraft.py` | ✔ |
+| LAN query (UDP) | Avorion | `core/transports/avorion.py` | ✔ |
+| WebRcon (WebSocket, TCP) + A2S_INFO | Rust | `core/transports/webrcon.py` (aiohttp) | ✔ (without players) |
+| REST API (HTTP) | Palworld | `core/transports/palworld.py` (aiohttp) | ✔ (without players) |
+| BattlEye RCon (UDP) + A2S_INFO | Arma Reforger | `core/transports/battleye.py` | ✔ (without players) |
+| Own console (TCP, JSON) | Pavlov VR | `core/transports/pavlov.py` | ✔ (without players) |
+| Own RCON (TCP, binary) | The Isle: Evrima | `core/transports/theisle.py` | ✔ (without players) |
+| Telnet console (TCP) + information port | 7 Days to Die | `core/transports/sevendays.py` | ✔ (without players) |
+| HTTPS API (JSON) + UDP query | Satisfactory | `core/transports/satisfactory.py` (aiohttp) | ✔ (without players) |
+| Source RCON + HTTP status | Eco | `source_rcon.py`, `core/transports/eco.py` (aiohttp) | ✔ (without players) |
+| Service port (TCP, text) + A2S_RULES | The Front | `core/transports/thefront.py` | ✔ (without players) |
+| Console socket (TCP, JSON, no login) | HYPERCHARGE: Unboxed | `core/transports/consolesocket.py` | ✔ (with bots) |
+| Query (TCP, AES-GCM) | SCP: Secret Laboratory | `core/transports/scpsl.py` | ✔ (with dummies) |
+| HTTP API + A2S | Project CARS | `core/transports/projectcars.py`, `a2s.py` | ✔ (without players) |
+| game connection (UDP) | Luanti | `core/transports/luanti.py` | ✔ (with test clients) |
+| game connection (TCP) | Vintage Story | `core/transports/vintagestory.py` | ✔ (with test clients) |
+| game connection (UDP) | Necesse | `core/transports/necesse.py` | ✔ (with test clients) |
+| RCON on the game port (TCP) + LAN announcement (UDP) | Colony Survival | `core/transports/colonysurvival.py` | ✔ (with test clients) |
+| Java RMI (TCP) + A2S | Wurm Unlimited | `core/transports/javarmi.py`, `a2s.py` | ✔ (without players) |
 | HTTP status + `dew-rcon` WebSocket (TCP) | ElDewrito | `core/transports/dewrito.py` (aiohttp) | ✔ (without players) |
 | UE3 game connection + LAN beacon (UDP) | TOXIKK | `core/transports/ue3net.py`, `udk_beacon.py` | ✔ (without players on real clients) |
+| UE4 game connection + beacon + LAN search (UDP) | Unreal Tournament 4 | `core/transports/ue4net.py`, `ue4lan.py` | ✔ (with test clients) |
 
 **Layers.** A *transport* (`core/transports/`) speaks one protocol and knows nothing about
 games; it turns protocol failures into the adapter errors. An *adapter* (`games/`) knows the
@@ -525,7 +686,34 @@ change), it sends the command once more on a new connection. It bounds packet si
 length. Adapters hold the transport and release it in `close()`. Factorio answers every
 command with exactly one packet and never answers an empty one, so with
 `single_packet_answers=True` no end marker is sent and the first answer carrying the
-command's id is the whole output.
+command's id is the whole output. Minecraft closes the connection when two packets arrive together; with
+`one_at_a_time=True` the command goes alone, and only if its first answer is full (4096 characters) an end marker of
+an unknown type follows. Avorion and Project Zomboid call an empty command unknown; `mirrored_marker=True` uses an
+empty RESPONSE_VALUE packet as the end marker, which they send back. Insurgency: Sandstorm and Operation: Harsh Doorstop answer in order but not to an
+empty command; `marker_command` names a harmless one that marks the end. Conan Exiles gives every answer the id of the packet
+before, which `previous_id=True` expects; HumanitZ gives ids of its own (`ignores_ids=True`). Squad and Squad 44 close the connection on a
+wrong password without a word (`closes_when_refused=True`).
+
+**WebRcon** (`core/transports/webrcon.py`). The password is the path of the address, and Rust bans an address after five
+wrong ones. A refused password is therefore tried again only after ten minutes, and a middleware keeps aiohttp from
+repeating the request the server hung up on. Commands get no end marker and unknown ones no answer, so `version` follows every command.
+
+**The Isle, Pavlov VR, The Front, Arma Reforger** (`core/transports/theisle.py`, `pavlov.py`, `thefront.py`, `battleye.py`). What the four have in
+common is that unknown commands get no answer, or that nothing marks the end of one, so a harmless second command follows wherever the protocol has no end
+mark: The Isle's queue status, a made-up engine command on The Front, a made-up command on Reforger. The Front serves one connection at a time, so LANPilot closes
+it after every command; the others are kept. Commands to Reforger are numbered and sent again until they are acknowledged, which is safe
+because the server runs each number once.
+
+**7 Days to Die** (`core/transports/sevendays.py`). Every connection to the console gets the server's log, so the first command switches that off. The end
+of an answer is the error for a word LANPilot sends behind every command; it is random each time, so nobody in the game can write it. A connection that
+turns out to be closed is opened again only if nothing of an answer had arrived.
+
+**Satisfactory** (`core/transports/satisfactory.py`). The password becomes a token once, which is renewed on HTTP 401. Errors are read from the JSON, because they come with HTTP 200.
+`LoadGame` answers only when the game has been loaded, so no answer within the time limit counts as accepted (`long=True`); `change_map()` and the restart save the running
+game first and stop if that fails. The server's own certificate is not checked.
+
+**Eco** (`games/survival/eco.py`). `SourceRcon` with `single_packet_answers`. The server closes the connection after a command whose answer is longer than its buffer, so the
+console uses a new connection each time, on which nothing is sent twice. The restart is a maintenance at a time of day, which LANPilot takes from the clock in the server's HTTP answer.
 
 **GBXRemote** (`core/transports/gbxremote.py`). One TCP connection per `GbxRemote`; on
 connect it checks the greeting `GBXRemote 2` and calls `Authenticate`, unless it was created
@@ -559,9 +747,9 @@ authentication (ISO-8859-1), never follows redirects, limits pages to 2 MB (and 
 to 50 000 elements, 20 000 table cells with `colspan` padding, tables nested 16 deep) and keeps the
 session cookie (UT3 opens a day-long session for every request without it). 401 becomes an
 `AuthenticationError` and stops further requests; adapters call `refuse()` when a WebAdmin
-answers with its login form instead (UT3). `parse()` turns a page into a `Page`: selects
+answers with its login form instead (UT3, Killing Floor 2). `parse()` turns a page into a `Page`: selects
 (by name, else id) with their options, inputs, checked checkboxes and radio buttons,
-definition lists, and tables (rows of cells with their text and inputs, a `colspan` cell
+definition lists (the text, and the `title` attribute, where Killing Floor 2 keeps the names), and tables (rows of cells with their text and inputs, a `colspan` cell
 followed by empty cells so rows line up with the header). `table(page, *headers)` finds a
 table by its header texts; `text_lines(html, element_id)` gives the text of a page or of one
 element, with `<br>` as line breaks. Nothing of the page is ever executed or rendered.
@@ -584,16 +772,100 @@ command to `current_console`; the answer lands in the WebAdmin's message log
 (`current_console_log`), and the adapter returns the lines the log gained (`new_lines()`,
 which copes with the log being a window over the last messages). UT3's `/console` answers on
 the same page.
+`Ue3WebAdmin` (`ue3admin.py`) holds what UT3 has in common with **Killing Floor 2**: the map list, the change with the
+running options and mutators, removing players and the console. Killing Floor 2 only asks the game of a kicked player to
+leave, so `kick_seconds` lets the check look at the player page again until the player is gone.
+
+**Chivalry: Medieval Warfare** (`games/unreal/chivalry.py`). The RCon serves one connection at a time and greets every login with
+the whole state, so `ChivalryRcon.session()` connects for every call, and tries again for three seconds if the place is taken. It
+closes the connection for a wrong password, but also if it was busy for two seconds, so only the second refusal counts. The state has no
+end mark (a pause ends it) and names the map the server started with, so the status comes from the Steam query or, in LAN mode, from
+the LAN beacon; the adapter begins with the one that answered last. A change waits for the server's own announcement, a kick for the
+message that the player has left. The map list is the rotation plus the catalogue.
+
+**Natural Selection 2 and NS2: Combat** (`games/spark/`). `SparkWeb` opens a connection per request, because Combat closes each one without saying so, and turns the page
+a loading server sends into `LoadingMapError`. Commands have no answer, so the adapter looks at the status: a change is done when loading begins, a kick when the
+player is gone. The number of places comes from the Steam query, asked at most every 30 seconds, and is 0 for a hidden server. Settings are read from the map cycle, changed in
+it and sent back whole, so mods and unknown fields stay. For Natural Selection 2 `read_rotation()` names the first map as the next one, as the server acts; after a map change that
+is the wrong one, and the usual check sets the rotation again with the right map in front. `read_bots()` returns the mode `None` until LANPilot has set bots on the running map
+(told by `uptime`), because with every map the server fills up by itself again.
+
+**Battlefield 1942 and Battlefield Vietnam** (`games/battlefield/`). `BattlefieldAdapter` holds everything, the two games add names and how to tell them. `RefractorConsole` keeps its
+connection open and counts the connections: the server closes them all when it loads a map, so another number means that the map named with `admin.setNextLevel` has
+been used up. It looks at the server's key before it sends the login and asks for another one if the server would misread the password. A map is a
+name, a game type and a mod; the keys of maps from mods that do not come with the game carry the mod in front. The server ignores maps it does not have, so a
+map has to be in its own list or in `maps.py`, the stock maps with their game types, and `change_map()` waits until the status says that the round is over. The status has titles instead of names; for Battlefield Vietnam the catalogue translates them.
+
+**San Andreas Multiplayer, open.mp and Multi Theft Auto** (`games/sanandreas/`). Two adapters without a common base. `SampServer` sends a `p` packet behind every RCON command: the servers send one packet per printed line, nothing for
+commands that print nothing, and no end mark. Only that packet is repeated when the answer is missing, never the command. Game modes are the maps. The status has the title of the running mode, not its file, so the adapter finds the file by the titles
+in the catalogue and learns further ones after `change_map()`, in memory only. SA-MP falls silent if the mode exists, which `change_map()` waits for; open.mp gives no sign. `MtaWeb` keeps one connection
+open, because the server blocks addresses that open twenty in ten seconds. Functions that only read are called again if the server has closed it meanwhile, others are not. Text for the chat goes into Lua code with every byte written as a number.
+
+**Soldat and Teeworlds** (`games/soldat.py`, `games/teeworlds.py`). Their consoles send every connection all that is printed on the server, and mark no end of an answer. `TextConsole` therefore closes a
+connection after half a minute without a command, and each protocol has a mark of its own: behind a command Soldat is asked for its binary status (`REFRESHX`), Teeworlds to repeat a random word (`echo`). So every command on Soldat also
+brings the state behind it. Neither server lists its maps; the adapters know those of the release. Soldat makes spectators of its bots when the game type changes, which `read_bots()` shows as missing bots, so that LANPilot sets them again. Its time
+limit counts from the next map on; the adapter sees by the time left that another match has begun. Teeworlds loads a map between two reads from the network, so the answer to the next command tells whether it worked.
+
+**OpenRA** (`core/transports/openra.py`, `games/openra.py`). The first client in the lobby is its host, so the adapter is a client that stays. `Visit` is one stay: it reads all the time, answers pings, keeps the description of the lobby (`Lobby`) and finds the end of an
+answer with a command the server does not know. Packets with a frame other than 0 come from other clients unchecked and are dropped. `Host` keeps LANPilot's place with a task of its own, which also works between two polls: it says that LANPilot lacks the map, so that the server removes it before a match
+instead of waiting for it in every frame; it starts the match when everybody is ready and hands the bots to a player; afterwards it tries every second to be the first in the new lobby and gives it map, options and bots of the last one. Meanwhile `look()` asks the beacon, from 25 ports if several
+servers share it. The rotation is `STEERED`; the adapter keeps the next map until a lobby opens. Bots that do not fit on a map are `pending`. Some malformed commands end the server, so `console()` has a list of commands with a pattern for each. Removed by another host, LANPilot stays away for ten minutes.
+
+**HYPERCHARGE: Unboxed** (`core/transports/consolesocket.py`, `games/unreal4/hypercharge.py`). The server takes whatever has arrived when a frame begins for one command, and its answers have no end and go to every connection. So
+`ConsoleSocket` sends nothing before the last answer is there, marks the end with a question about a made-up class, and takes a value only from a line that names the property it asked for. It opens a connection for each
+call of the adapter. There is no status command; the adapter reads the properties of the game's objects, whose path also names the map. Options of a map stay when the next one is loaded, so the way from team deathmatch
+back to deathmatch is `open`, which the adapter uses only while nobody is connected.
+
+**SCP: Secret Laboratory** (`core/transports/scpsl.py`, `games/scpsl.py`). `ScpslConsole` takes from `TextConsole` how a connection is kept, but closes it after seven seconds, before the server does. Messages are sealed with the
+hash of the password and carry the server's own clock, which the greeting tells, so the two machines need not agree. The questions of a status are sent together, because an empty server works once per second, and `help` on a
+random word marks the end. An answer counts for a question only if it begins with the command's name. After a restart command one answer is enough.
+
+**Project CARS** (`core/transports/projectcars.py`, `games/projectcars.py`). The server holds the settings of the next session, and a session exists only while people are there. The API takes every value with "ok" and cannot read the next
+settings back, so the adapter looks into the rules of the Steam query. A change goes to the next session, and to the running one only in the lobby. A refused password is remembered only from the status, because other calls also fail for
+a user without admin rights.
+
+**Wurm Unlimited** (`core/transports/javarmi.py`, `games/survival/wurm.py`). The server offers Java methods to other programs. `javarmi` writes a call and reads the answer without Java: `JavaReader` takes the serialized stream apart
+into numbers, texts, maps and fields, with limits for depth and size, and never makes an object of a class the server names. The registry tells the port and number of the interface; its host is ignored, so the password
+only goes to the address the operator has entered. After any error the adapter asks the registry again, because a server that was started again has another number.
+
+**Necesse** (`core/transports/necesse.py`, `games/survival/necesse.py`). There is no remote console, so the adapter joins the game with the number of `-owner`, runs its commands in the chat and leaves, all within a fraction of a second. The
+status needs no visit, and the two never overlap, because a visitor counts as a player. The number is the password, and the server tells it to others while LANPilot is there; hence the short visits, and its removal from every answer. Before the
+first command a harmless one shows that chat still has the packet number LANPilot knows, which changes with the game's versions. A command is sent once; only the mark behind it is repeated.
+
+**Luanti** (`core/transports/luanti.py`, `games/survival/luanti.py`). Here, too, the adapter joins the game and types into the chat, but it stays, because the server announces every visit to all players. `Link` is one connection: it numbers,
+repeats, acknowledges and puts together, and throws away unread what LANPilot has no use for, above all the descriptions of all blocks. `LuantiServer` keeps the visit: it joins when it is needed first, and again only when the connection has
+ended or the server is silent; a server that is merely busy still acknowledges packets, and is not left. The server takes a name only once, so a second adapter with the same address, name and password (the connection test of a server that is being watched) shares the visit. The password is proven with SRP and never sent. A command stands between two marks, which the server answers without counting them as chat
+lines; a line beyond the server's limit is not executed and therefore sent again. There is no ban: the game bans addresses and would throw out LANPilot if it has the same one.
+
+**Vintage Story** (`core/transports/vintagestory.py`, `games/survival/vintagestory.py`). The adapter joins as on Luanti and shares a visit in the same way, but stops before it asks for the world: the server then carries out its commands, sends
+next to nothing and tells nobody. `_Visit` is one connection and reads all the time, above all to answer pings; packets above 1 MB are skipped, and what a compressed one says about its size is not believed. The server's refusal names the version it wants,
+with which the adapter tries again. A UID that is still connected ends the old connection and the new one, so the adapter then comes a third time. Commands are carried out in order, and a line to a group that does not exist marks where an answer ends;
+only the console waits longer, for commands that first ask the game's account server. The UID is the password: it is removed from every answer and every error.
+
+**Colony Survival** (`core/transports/colonysurvival.py`, `games/survival/colonysurvival.py`). The server cannot be asked for its status; it announces itself in the LAN every half second, so the adapter listens on UDP 27101
+(shared, for up to 1.3 seconds) and otherwise counts the players over RCON. RCON is `TextConsole` with binary packets: answers have no end and the server's log comes in between, so a random word in a harmless command marks the end.
+Chat and commands are the same request, therefore `say()` never lets a message begin with `/`, and a ban is only sent for names that stand for one person.
 
 **GoldSrc and Source games** (`games/valve/`, step 7.5). The engine code that came with
 Counter-Strike is shared by every game on these engines. `GoldSrcAdapter`
-(`goldsrc.py`) and `SourceAdapter` (`source.py`) hold everything; a game is a subclass that
+(`goldsrc.py`) and `SourceAdapter` (`source.py`) hold everything (`GoldSrcEngine`, its base class, all but
+limits and map rotation, for games without matches; `SourceEngine` is the same for Source, and its base `SourceBase`
+leaves out what needs an answer from the console); a game is a subclass that
 sets `id`, `name`, `family`, `image_lookup` and its round restart (`soft_restart_command`,
 with `Capability.RESTART_SOFT`; `None` and no capability for Half-Life, TFC and Opposing
-Force, which have none). `halflife.py` holds `hldm`, `tfc`, `dod`, `opfor` and `czero`,
-`sourcegames.py` `dods`, `hl2dm` and `tf2`, `games/counterstrike/` the four Counter-Strike
-games. The LAN scan classifies A2S answers by app id (GoldSrc also by folder) in
-`common.classify()`, one broadcast for all of them; see [games/valve.md](games/valve.md).
+Force, which have none). `halflife.py` holds `hldm`, `tfc`, `dod`, `opfor` and `czero`, `goldsrcmods.py` `ricochet`, `dmc`,
+`svencoop`, `ns`, `ts`, `ahl`, `brainbread`, `bdef` and `vs`, `won.py` `cs15` and `hlwon` (the server from before
+Steam, with another status query, `status_query`, and another form of `kick`),
+`sourcegames.py` `dods`, `hl2dm`, `tf2`, `hldms` and `blackmesa`, `sourcemods.py` `nmrih`, `zps`, `fof`, `tf2c`, `cure`,
+`dystopia`, `empires`, `iosoccer`, `pvkii`, `sfclassic`, `zmr`, `brainbread2` and `actionsource`, `jabroni.py` `jbep3`,
+`conflictvietnam.py` `mcv`, `games/counterstrike/` the four Counter-Strike
+games. The LAN scan classifies A2S answers by app id (GoldSrc also by folder; free mods answer with Half-Life's app id; an answer without app id and with network
+protocol 46 or less comes from before Steam) in `common.classify()`, one broadcast for all of them with two queries per
+port, A2S_INFO and the older `details`; see [games/valve.md](games/valve.md).
+
+Games that load a map *with* a game type (`insurgency`, `doi`, `l4d`, `l4d2`, `jbep3`, `mcv`) are `GameTypesInStatus`: a table of the
+game types and their maps, the running one read from the status answer, and per game the way to
+load it. `gmod` asks the server for its game modes instead.
 
 **Counter-Strike on Source** (`games/counterstrike/source.py`). `SourceAdapter` holds
 everything; `css`, `csgo` and `cs2` are small subclasses that set `id`, `name`,
@@ -609,10 +881,13 @@ by user id (`kick #<id>` on GoldSrc, `kickid <id>` on Source), ban by IP address
 <ip>`, the kick, `writeip`) because LAN servers give every player the same Steam ID. A kick
 message is reduced to letters, digits and a few punctuation marks (`safe_message()`) before it
 becomes part of the command; user ids must be ASCII digits. `css` and `csgo` mix it in
-(`Source1PlayerControl`), as do `dods`, `hl2dm` and `tf2`; `cs2` does not, its `status`
+(`Source1PlayerControl`), as do `dods`, `hl2dm`, `tf2`, `hldms`, `tf2c`, `fof`, `iosoccer` and `pvkii`; Black Mesa, Garry's Mod, Insurgency, Left 4 Dead,
+Codename CURE, Dystopia, Empires, `jbep3`, `sfclassic`, `zmr`, `brainbread2` and `actionsource` have no `script` command, No More Room in Hell does not show its output; they take
+`Source1Players`, without teams and scores (Garry's Mod asks in Lua). Zombie Panic! hides `status`, so its players
+come from `users`, without a ban; `cs2` does not, its `status`
 format is unmeasured. All of them have the console: the command goes to RCON as it is.
 
-Bots: `RconBots` (`games/valve/common.py`) is mixed into `css`, `csgo`, `cs2`, `tf2` and `czero`,
+Bots: `RconBots` (`games/valve/common.py`) is mixed into `css`, `csgo`, `cs2`, `tf2`, `tf2c`, `jbep3` and `czero`,
 which differ in the prefix of the variables, the command that removes the bots and whether there
 is a quota mode. CS 1.6 has no bots: its server registers none of the variables. On CS:GO and CS2
 the game changes the difficulty of single bots after every round (`sv_auto_adjust_bot_difficulty`);
@@ -643,9 +918,31 @@ different game type (the map is not made for the requested one) is reported as a
 fields stand before and after the name; the player id is the slot, and kick and ban read
 `status` again and act only if the slot still holds a player of that name. `IpBanAdapter`
 (Quake 3) bans with `addip <ip>` and a kick; Call of Duty bans by player id, which LAN
-players may share, so it has no ban. The LAN scan broadcasts `getstatus` to 27960–27963 and
-28960–28963 once for all six adapters (`find_servers()`, shared like the Counter-Strike
+players may share, so it has no ban. The LAN scan broadcasts `getstatus` to 20100–20103, 27960–27963 and
+28960–28963 (with Medal of Honor's direction byte also to 12203–12206) once for all adapters (`find_servers()`, shared like the Counter-Strike
 one) and sorts the answers by `gamename` and `version`.
+
+`Pace` in the transport decides when the next packet may go out: a pause between two (`rcon_burst` 1) or, for the
+engines that descend from ioquake3 (`rtcw`, `etlegacy`), several at once and then one per interval; there it also
+counts status queries. `direction_byte` is Medal of Honor's additional byte. `NextMapRotation` (`q3a`, `rtcw`, `et`,
+`etlegacy`) names the next map in `nextmap`. `map_game_types` lists the stock maps that are not made for every game type;
+`_fits()` keeps such pairs out of the map list. `variable_patterns` splits a variable list that is too long to arrive
+(`sof2`). `WolfensteinAdapter` keeps the time limit against the ones of the maps, `EnemyTerritoryAdapter` starts campaigns
+with one `vstr`, and `ETLegacyAdapter` notes the bots it has set in a variable on the server, because Omni-bot answers
+nothing.
+
+**Relatives of Quake 3** (`core/transports/quake.py`, `games/quake/`). `Quake3Rcon` leaves its subclasses how a command is
+packed (`_packet()`, `_transmit()`) and which part of an answer is text (`_parts()`): `QuakeWorldRcon` hashes the password with the time
+and tries again when the server may only have been asked too fast, `DarkPlacesRcon` signs every command for a challenge on one
+socket (`Conversation`), `WarforkRcon` drops the line with the sender. MD4 is in the module because OpenSSL no longer has it.
+`QuakeAdapter` brings each status answer into Quake 3's keys (`renamed()`), so that `Quake3FamilyAdapter` does the rest; `rcon_class`,
+`_choose_game_type()`, `variable_line` and `player_number` are its hooks for them. Xonotic takes kept limits through `keep_limits()`, because
+its overrides count for every game type.
+
+`QuakeLiveRcon` speaks ZeroMQ through `DealerSocket`, a client for just the part of ZMTP the server needs, so there is no
+dependency on a ZeroMQ library. All adapters of one server share one connection (`_Console`), which is closed with the last of them, because the server
+hangs after two clients were there at the same time. It cuts its answer out of the console's
+stream with a marker. A command the server has taken is never sent twice.
 
 **ElDewrito** (`core/transports/dewrito.py`, `games/eldewrito.py`). `get_info()` reads the
 status server's JSON (`GET /`, at most 256 KB, optionally with the join password as HTTP Basic
@@ -690,6 +987,12 @@ status and picks the answer by nonce and game port. It listens on 255.255.255.25
 the servers answer, first asks the host, and asks the network segment only if that did not
 bring the right server (several servers on one machine).
 
+**Unreal Tournament 4** (`games/ut4/`, `core/transports/ue4net.py`, `ue4lan.py`). `Ue4Connection` is a subclass of `Ue3Connection`, which keeps the order of sending, repetition and timers; the handshake, the headers, bunches in parts and the names of objects are
+its own. Unlike in Unreal Engine 3, calls carry their length and objects the name of what they were made from, so there is no table of all fields, only the numbers of the functions and properties LANPilot uses, for the one version there is. `query()` asks the
+beacon (a small connection of its own) and the LAN search at the same time; the latter may fail. Everything else is a visit as a spectator, as on TOXIKK. The game type comes from the visits, because the LAN search can be a minute behind. A visit also tells the state
+of the match: for 33 seconds after a match `change_map()` and `restart()` refuse, because the server would crash (`_let_it_report()`). `has_map()` asks for a map by making it the next one; `look_up_map()` puts the running one back afterwards. The maps are a list in
+`maps.py`. Names are all a player has, so `_can_kick()` refuses those that would hit others.
+
 **TOXIKK** (`games/toxikk/`). `query()` uses the beacon only. Everything else needs a `Session`,
 one visit to the server: it recognises the own controller, the player entries, the teams and the
 own map vote by the numbers of their classes, and refuses servers whose packages are not the ones
@@ -725,7 +1028,7 @@ server-supplied names to 64 printable characters. Packets and parsers come from 
 
 | Adapters | How they are found |
 |---|---|
-| `cs16`, `css`, `csgo`, `cs2` | A2S_INFO broadcast, then `Source.get_info()` per answering address; `classify()` picks the game; one shared broadcast per scan (`find_servers()` joins concurrent calls) |
+| `cs16`, `css`, `csgo`, `cs2` and the other Valve games; `cs15`, `hlwon` by `details`, whose answer already is the info | A2S_INFO broadcast, then `Source.get_info()` per answering address; `classify()` picks the game; one shared broadcast per scan (`find_servers()` joins concurrent calls) |
 | `tmforever` | UDP session query (`TmForever`, Forever's checksum key) to 2350–2353, then the TCP info on the announced port |
 | `tmsunrise` | the same per game id of Original, Sunrise and Nations ESWC, with Sunrise's key |
 | `ut99` | `REPORTQUERY` to 8777–8786, then GameSpy on the announced query port |
@@ -734,6 +1037,22 @@ server-supplied names to 64 printable characters. Packets and parsers come from 
 | `q3a`, `cod`, `coduo`, `cod2`, `cod4`, `codwaw` | `getstatus` broadcast to 27960–27963 and 28960–28963; `gamename`/`version` pick the game; one shared broadcast per scan |
 | `eldewrito` | the server browser's `blam` query to UDP 11774, then the status server (HTTP) on the answering port + 1, which pre-fills the status port |
 | `toxikk` | the same beacon as `ut3` with TOXIKK's game id; the answer names the game port |
+| `ut4` | LAN search of Unreal Engine 4 on UDP 14808, answers by broadcast; the class of the game type tells whether it is this game, a setting the beacon's port |
+| `kf2` | A2S_INFO to UDP 27015 and 27016, told by the folder; the WebAdmin's port stays open |
+| `chivalry` | A2S_INFO to UDP 27015, 27016 and 7779, told by the folder, and the beacon of `ut3` in version 7; both name the game port |
+| `ns2`, `ns2combat` | A2S_INFO to UDP 27016 to 27021, told by the folder; fills in the query port, the port of the web interface stays open |
+| `bf1942`, `bfvietnam` | the GameSpy query to UDP 23000 to 23009; `gamename` or `nva_team_ratio` tells the game; fills in the query port, the port of the console stays open |
+| `samp` | the game's own query to UDP 7777 to 7784 |
+| `teeworlds` | the game's request for a token to UDP 8303 to 8310; the port of the console has to be entered |
+| `mta` | the question of the game's client to UDP 34219, whose answer names the query port, and the short status to UDP 22126; that one fills in the HTTP port |
+| `minecraft` | the GameSpy 4 handshake to UDP 25565–25569, then the full status from each server that answered; needs `enable-query=true` |
+| `avorion` | the question of the game's LAN browser to UDP 27003; the answer has everything |
+| `zomboid`, `rust`, `ark`, `soulmask`, `mordhau`, `sandstorm`, `harshdoorstop`, `squad44` | A2S_INFO to UDP 16261, 28015–28017, 27015 (three games), 27131, 27005 and 10037, told by the game folder |
+| `conan` | A2S_INFO to UDP 27015; the folder is empty, so the title tells |
+| `satisfactory` | the game's query to UDP 7777 |
+| `sevendays` | the game's own search, an empty datagram to UDP 11000, then the information port; the telnet port stays open |
+| `thefront` | A2S_INFO to UDP 27015, told by the folder, then A2S_RULES for the name |
+| `reforger` | A2S_INFO to UDP 17777; the folder is empty, so the scenario's or the game's title tells |
 | `factorio` | listens on UDP 34196 (`SO_REUSEADDR`) for at least 2.5 s for the servers' announcements, then the one-byte info request to each announced game port |
 
 **Scanner** (`core/scan.py`, `app.state.scanner`). `Scanner.run()` calls every registered
@@ -1194,6 +1513,13 @@ shows it. Games of one family do not share images, because their maps look diffe
 (`de_dust2` in CS 1.6 and in CS2); this changed in migration 0007, which kept the images it
 could attribute to a game and dropped the others.
 
+The exception are maps that several games have as the very same file, such as Half-Life's maps in
+its mods: `catalog/same_files.toml` lists them in groups (compared by checksum; the same name is
+not enough), `catalog.games_with_same_map()` reads it. `map_images.picture_of()` decides what a
+map shows: the game's own stored image, its bundled one, then the same two of each other game in
+the group, and last the picture of the game itself, if LANPilot brings one. Nothing is copied: the
+picture stays with its game, the admin page names it, and another upload replaces it for this game only. A map that borrows a picture is not looked up online.
+
 - **Processing** (`process()`): only JPEG, PNG and WebP are accepted, at most 10 MB and 40
   megapixels (checked before decoding, so a small file cannot expand into a huge image). The
   image is decoded, rotated according to EXIF, converted to RGB, scaled into 1280×720 and
@@ -1204,7 +1530,7 @@ could attribute to a game and dropped the others.
   an upload's file name. Replacing an image writes a new file and deletes the old one.
 - **Lookup**: `MapImageIndex` (`app.state.map_images`) keeps (game, key) → file name in
   memory, loaded at start and updated on every change, so rendering cards needs no query.
-  Templates call `map_image_url(adapter_id, key)`.
+  Templates call `map_image_url(adapter_id, key)`, which asks `picture_of()`.
 - **Delivery**: `GET /map-images/<file>` for signed-in users. Only names that match the
   generated pattern and are in the index are served. Because the name changes with the
   image, responses are cached for a year (`private, immutable`).
@@ -1281,9 +1607,14 @@ to a map (their order was compared with the maps: it does not match). The index 
 
 **Bundled pictures.** `web/static/maps/<adapter id>/<lower-case map key>.webp` (`_` for characters
 that are not safe in a file name) holds pictures that are part of LANPilot: the stock maps of
-TOXIKK and maps of other games none of the online sources has a picture of (origin and rights:
-`NOTICE.md`). `map_images.bundled_image()` finds them in a list read once from that directory,
-so a map key never becomes part of a path. `map_image_url()` falls back to them when a map has
+TOXIKK and maps of other games none of the online sources has a picture of. A name that ends in `~`
+stands for every map that begins like it (`squad/albasrah_~.webp` for all layers of that level; the
+longest beginning wins). `~.webp` alone is the picture of the game: for games with one world instead
+of maps, and for servers that name no map. It is the last resort (`Picture.of_game`), does not stop
+the online lookup, and the admin page says what it is. Only games whose maps are worlds or resources
+on one map get one; a missing picture of a real map stays visible as missing. `origins.tsv` beside them names kind, source and owner of the rights of every file (a test compares it with the
+directory; explained in `NOTICE.md`). `map_images.bundled_image()` finds them in a list read once from that directory,
+so a map key never becomes part of a path. `picture_of()` falls back to them when a map has
 no stored image; they need neither the database nor `images.online`, and as static files no
 session. The lookup skips maps that have one. An uploaded image takes precedence, and removing
 it brings the bundled picture back.

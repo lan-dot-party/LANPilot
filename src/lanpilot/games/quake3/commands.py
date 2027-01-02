@@ -1,23 +1,26 @@
-"""Reading ``cmdlist`` and ``cvarlist`` (``dvarlist``) of Quake 3 and the Call of Duty games.
+"""Reading ``cmdlist`` and ``cvarlist`` (``dvarlist``) of the Quake 3 engine family.
 
-Both print bare names. Call of Duty 2 and World at War lose the letter at every border between
-two packets of a long answer, so a name that touches one is not used. The values are never
-kept: passwords are among them. Facts and how they were measured: docs/games/quake3.md,
-"Command lists".
+Both print bare names, except ET: Legacy, whose commands come with a description. Call of Duty 2
+and World at War lose the letter at every border between two packets of a long answer, so a name
+that touches one is not used. The values are never kept: passwords are among them. Facts and how
+they were measured: docs/games/quake3.md, "Command lists".
 """
 
 from __future__ import annotations
 
 import re
 from collections.abc import Sequence
+from dataclasses import replace
 
 from lanpilot.core.adapters import ConsoleCommand
 from lanpilot.core.commands import Descriptions, described
 from lanpilot.i18n import M
 
-COMMAND = re.compile(r"^(?P<name>[A-Za-z_]\w*)$")
-# "S    A L sv_hostname "noname"": eight columns with flags, C for cheats.
-VARIABLE = re.compile(r'^(?P<flags>[ A-Z]{8})(?P<name>[A-Za-z_]\w*) "')
+# ET: Legacy: "map_restart        : Restarts given map."
+COMMAND = re.compile(r"^(?P<name>[A-Za-z_]\w*)(?:\s*: (?P<text>.*))?$")
+# "S    A L sv_hostname "noname"": eight columns with flags, C for cheats. Engines that descend from
+# ioquake3 have up to 13, and ET: Legacy fills the names up with spaces.
+VARIABLE = re.compile(r'^(?P<flags>[ A-Z?]{8,13}?)(?P<name>[A-Za-z_]\w*) +"')
 TOTAL = re.compile(r"^(\d{1,6}) total [cd]vars", re.MULTILINE)
 
 ON_OFF = "<0|1>"
@@ -102,11 +105,15 @@ TEXTS: Descriptions = {
 def parse_commands(listing: str) -> list[ConsoleCommand]:
     """The answer to ``cmdlist``."""
     matches = (COMMAND.match(line.strip()) for line in listing.splitlines())
-    return [described(match["name"], TEXTS) for match in matches if match]
+    found = ((described(match["name"], TEXTS), match["text"]) for match in matches if match)
+    return [replace(item, description=item.description or text or "") for item, text in found]
 
 
-def parse_variables(packets: Sequence[str], *, loses_letters: bool = False) -> list[ConsoleCommand]:
-    """The answer to ``cvarlist``, packet by packet."""
+def parse_variables(
+    packets: Sequence[str], *, loses_letters: bool = False, line: re.Pattern[str] = VARIABLE
+) -> list[ConsoleCommand]:
+    """The answer to ``cvarlist``, packet by packet. ``line`` has the groups ``name`` and, where the
+    engine marks cheats, ``flags``."""
     blocks = [packet.split("\n") for packet in packets]
     if loses_letters:
         # Leave out the line that is cut in two: the end of a packet and the start of the next.
@@ -114,12 +121,13 @@ def parse_variables(packets: Sequence[str], *, loses_letters: bool = False) -> l
             block[index > 0 : len(block) - (index < len(blocks) - 1)]
             for index, block in enumerate(blocks)
         ]
-        lines = [line for block in blocks for line in block]
+        lines = [text for block in blocks for text in block]
     else:
         lines = "".join(packets).split("\n")
-    matches = (VARIABLE.match(line) for line in lines)
+    matches = (line.match(text) for text in lines)
+    flagged = "flags" in line.groupindex
     return [
-        described(match["name"], TEXTS, variable=True, cheat="C" in match["flags"])
+        described(match["name"], TEXTS, variable=True, cheat=flagged and "C" in match["flags"])
         for match in matches
         if match
     ]

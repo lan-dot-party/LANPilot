@@ -20,6 +20,7 @@ from lanpilot.config import Settings, load_settings
 from lanpilot.core.transports.goldsrc_rcon import GoldSrcRcon
 from lanpilot.db import migrate
 from lanpilot.db.engine import create_engine, create_sessionmaker
+from lanpilot.games.valve import goldsrc
 
 PUBLIC_URL = "https://lanpilot.test"
 # Derived from readable text so that no secret scanner mistakes it for a real key.
@@ -51,6 +52,7 @@ def _short_rcon_waits(monkeypatch: pytest.MonkeyPatch) -> None:
     defaults = GoldSrcRcon.__init__.__kwdefaults__
     assert defaults is not None
     monkeypatch.setitem(defaults, "quiet_seconds", 0.05)
+    monkeypatch.setattr(goldsrc, "MAP_LIST_QUIET_SECONDS", 0.05)
 
 
 @pytest.fixture(autouse=True)

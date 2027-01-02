@@ -30,7 +30,7 @@ import re
 import socket
 import struct
 from types import TracebackType
-from typing import Literal, cast
+from typing import Literal, Self, cast
 
 from lanpilot.testing.command_lists import CS2_CVARLIST, SOURCE_CVARLIST
 from lanpilot.testing.rcon_players import PlayerCommands, default_roster
@@ -55,6 +55,25 @@ CS2_RESOURCES = (
     "ui/buy_menu",
     "workshop_preview_dust2",
 )
+
+# Variables of single games, by game folder.
+OWN_VARIABLES: dict[str, dict[str, str]] = {
+    "brainbread2": {
+        "mp_timelimit_arena": "40",
+        "mp_timelimit_deathmatch": "20",
+        "mp_timelimit_elimination": "30",
+        "mp_timelimit_objective": "90",
+    },
+    "dystopia": {"mp_rounds": "2"},
+    "iosoccer": {"mp_timelimit_match": "20"},
+    "zombie_master_reborn": {"zm_mp_roundlimit": "0"},
+}
+# Commands of single games that restart the round or the match.
+OWN_RESTARTS = {
+    ("dystopia", "map_restart"),
+    ("iosoccer", "sv_restart"),
+    ("zombie_master_reborn", "roundrestart"),
+}
 
 
 class _Datagrams(asyncio.DatagramProtocol):
@@ -116,8 +135,12 @@ class SourceSimulator:
         self.silent = False
         #: Close every RCON connection right after the login, like a server that drops idle ones.
         self.drop_after_login = False
+        #: Close connections whose packets begin like a TLS connection, as Garry's Mod does.
+        self.refuses_tls = False
+        #: Tags at the end of the status answer.
+        self.tags = ""
         self.restarts: list[str] = []
-        #: What scripts have written into the folder ``scriptdata`` (not on CS:GO and CS2).
+        #: What scripts have written into the folder of the game's scripts (not on CS:GO and CS2).
         self.script_files: dict[str, str] = {}
         #: An older server without the console command ``script``.
         self.scripts = not self.cs2
@@ -134,7 +157,9 @@ class SourceSimulator:
     def _bots(self) -> BotCommands | None:
         roster = self.player_commands.roster
         if self.identity is not None:
-            if self.identity[0] != "tf":
+            if self.identity[0] == "dystopia":
+                return BotCommands(roster, modes=False)
+            if self.identity[0] not in ("tf", "tf2classified"):
                 return None  # DoD:S and HL2:DM have no bots
             return BotCommands(roster, prefix="tf_bot_", kick_needs_all=True)
         if self.game == "css":
@@ -153,7 +178,12 @@ class SourceSimulator:
         if self.game == "csgo" and self.identity is None:
             printed = '"{name}" = "{value}" ( def. "5" ) game notify replicated - What it does.\n'
             return MatchCommands(printed, modes=True, steered=True)
-        return MatchCommands(steered=True, scripted=True)
+        match = MatchCommands(steered=True, scripted=True)
+        if self.identity is not None:
+            match.values.update(OWN_VARIABLES.get(self.identity[0], {}))
+            if self.identity[0] == "brainbread2":
+                match.least = dict.fromkeys(OWN_VARIABLES["brainbread2"], 10)
+        return match
 
     @property
     def players(self) -> int:
@@ -188,7 +218,7 @@ class SourceSimulator:
         for writer in list(self._writers):
             writer.close()
 
-    async def __aenter__(self) -> SourceSimulator:
+    async def __aenter__(self) -> Self:
         await self.start()
         return self
 
@@ -229,7 +259,8 @@ class SourceSimulator:
             + b"dl"
             + bytes([0, 0])
             + text(version)
-            + bytes([0])
+            # Port, Steam id and tags stand behind the answer.
+            + (struct.pack("<BHQ", 0xB0, self.port, 1) + text(self.tags) if self.tags else b"\0")
         )
 
     # --- RCON --------------------------------------------------------------------------
@@ -249,6 +280,8 @@ class SourceSimulator:
                 buffer += data
                 batch: list[tuple[int, int, bytes]] = []
                 while len(buffer) >= 4:
+                    if self.refuses_tls and buffer[0] == 0x16:
+                        return
                     (size,) = struct.unpack_from("<i", buffer)
                     if len(buffer) < 4 + size:
                         break
@@ -360,9 +393,12 @@ class SourceSimulator:
             if argument not in self.workshop_maps:
                 return ""  # CS2 prints nothing for an unknown workshop map
             return self._change(argument)
-        if name == "mp_restartgame":
+        folder = self.identity[0] if self.identity is not None else ""
+        if name == "mp_restartgame" or (folder, name) in OWN_RESTARTS:
             self.restarts.append("soft")
             return ""
+        if name == "status" and folder == "zps":
+            return ""  # only the server's own console shows it
         if name == "restart":
             if self.cs2:
                 return "SV: Cheat command 'restart' ignored.\n"
@@ -487,7 +523,9 @@ class SourceSimulator:
 
     def _written_cycle(self) -> list[str]:
         folder, _, name = self.match.values.get("mapcyclefile", "").rpartition("/")
-        return self.script_files.get(name, "").split() if folder == "scriptdata" else []
+        classified = self.identity is not None and self.identity[0] == "tf2classified"
+        written_to = "vscript_io" if classified else "scriptdata"
+        return self.script_files.get(name, "").split() if folder == written_to else []
 
     def _change(self, name: str) -> str:
         if name == self.current_map:

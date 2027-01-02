@@ -29,7 +29,7 @@ import copy
 import html
 from dataclasses import dataclass
 from types import TracebackType
-from typing import Literal, cast
+from typing import Literal, Self, cast
 from urllib.parse import parse_qsl
 
 from aiohttp import web
@@ -640,6 +640,14 @@ class UT3Simulator:
 
     async def start(self) -> None:
         app = web.Application(middlewares=[self._auth])
+        self._routes(app)
+        self._runner = web.AppRunner(app)
+        await self._runner.setup()
+        site = web.TCPSite(self._runner, "127.0.0.1", 0)
+        await site.start()
+        self.web_port = site._server.sockets[0].getsockname()[1]  # type: ignore[union-attr]
+
+    def _routes(self, app: web.Application) -> None:
         app.router.add_get("/ServerAdmin/current", self._current)
         app.router.add_get("/ServerAdmin/current/change", self._change_page)
         app.router.add_post("/ServerAdmin/current/change", self._change)
@@ -647,18 +655,13 @@ class UT3Simulator:
         app.router.add_get("/ServerAdmin/current/players", self._players)
         app.router.add_post("/ServerAdmin/current/players", self._players)
         app.router.add_post("/ServerAdmin/console", self._console)
-        self._runner = web.AppRunner(app)
-        await self._runner.setup()
-        site = web.TCPSite(self._runner, "127.0.0.1", 0)
-        await site.start()
-        self.web_port = site._server.sockets[0].getsockname()[1]  # type: ignore[union-attr]
 
     async def stop(self) -> None:
         if self._runner is not None:
             await self._runner.cleanup()
             self._runner = None
 
-    async def __aenter__(self) -> UT3Simulator:
+    async def __aenter__(self) -> Self:
         await self.start()
         return self
 

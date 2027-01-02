@@ -50,7 +50,7 @@ class _Answers(asyncio.DatagramProtocol):
             self.queue.put_nowait((str(addr[0]), self._beacon._parse_response(data)))
 
 
-def _is_own(address: str) -> bool:
+def is_own(address: str) -> bool:
     """Whether ``address`` belongs to this machine."""
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
         try:
@@ -100,7 +100,7 @@ async def query_beacon(
                     if (
                         target == BROADCAST
                         and source != address
-                        and not (_is_own(address) and _is_own(source))
+                        and not (is_own(address) and is_own(source))
                     ):
                         continue
                     if status["raw"]["hostport"] == port:

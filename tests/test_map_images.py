@@ -1,3 +1,4 @@
+import csv
 import io
 import re
 import stat
@@ -317,26 +318,49 @@ def test_bundled_pictures_are_found_by_the_servers_spelling() -> None:
         assert map_images.bundled_image(game, key) == f"/static/maps/{game}/{name}.webp"
 
 
-def test_every_directory_of_bundled_pictures_is_in_the_notice() -> None:
+def origins() -> list[dict[str, str]]:
+    with map_images.ORIGINS.open(encoding="utf-8", newline="") as file:
+        return list(csv.DictReader(file, delimiter="\t", quoting=csv.QUOTE_NONE))
+
+
+def test_the_origin_of_every_bundled_picture_is_listed() -> None:
+    listed = [row["file"] for row in origins()]
+
+    assert listed == sorted(set(listed))
+    assert listed == sorted(f"{path.parent.name}/{path.name}" for path in bundled_files())
     notice = (Path(__file__).parent.parent / "NOTICE.md").read_text("utf-8")
+    assert "src/lanpilot/web/static/maps/origins.tsv" in notice
 
-    for game in {path.parent.name for path in bundled_files()}:
-        assert f"`{game}/`" in notice or f"/maps/{game}/`" in notice
+
+def test_origins_name_a_source_and_the_owner_of_the_rights() -> None:
+    for row in origins():
+        assert set(row) == {"file", "kind", "source", "rights"}, row
+        assert all(value and value == value.strip() for value in row.values()), row
+        assert row["kind"] in ("game", "web", "rendered"), row
+        assert (row["kind"] == "web") == row["source"].startswith("https://"), row
+        # Paths are those of the game, not of the computer somebody looked at it on.
+        assert not row["source"].startswith(("/", "~")), row
+
+
+@pytest.mark.parametrize("game", sorted({path.parent.name for path in bundled_files()}))
+def test_bundled_pictures_are_small_and_carry_no_metadata(game: str) -> None:
+    assert game in load_registry()
     for path in bundled_files():
-        if path.parent.name in ("tf2", "toxikk"):
-            assert f"`{path.name}`" in notice
+        if path.parent.name != game:
+            continue
+        assert path.suffix == ".webp"
+        name = path.stem.removesuffix(map_images.ANY_ENDING)
+        assert name == map_images.UNSAFE_IN_FILENAME.sub("_", name), path
+        assert path.stat().st_size < 250_000, path
+        with Image.open(path) as image:
+            image.load()
+            assert image.format == "WEBP", path
+            assert image.width <= 1280 and image.height <= 720, path
+            assert not image.getexif() and "icc_profile" not in image.info, path
 
 
-@pytest.mark.parametrize("path", bundled_files(), ids=lambda path: path.stem)
-def test_bundled_pictures_are_small_and_carry_no_metadata(path: Path) -> None:
-    assert path.parent.name in load_registry()
-    assert path.stem == map_images.normalise_key(path.stem)
-    assert path.stat().st_size < 250_000
-    with Image.open(path) as image:
-        image.load()
-        assert image.format == "WEBP"
-        assert image.width <= 1280 and image.height <= 720
-        assert not image.getexif() and "icc_profile" not in image.info
+def test_bundled_pictures_do_not_bloat_the_package() -> None:
+    assert sum(path.stat().st_size for path in bundled_files()) < 60_000_000
 
 
 @pytest.fixture
@@ -399,3 +423,120 @@ def test_bundled_picture_respects_the_root_path(
     server_id = add_server(client, query)
 
     assert f'<img src="/pilot{bundled_foundry}"' in client.get(f"/servers/{server_id}").text
+
+
+# --- pictures of other games with the same map file -----------------------------------------
+
+
+def test_games_with_the_same_map_file_exist() -> None:
+    registry = load_registry()
+    same = catalog._same_files()
+
+    assert {game for game, _ in same} <= {adapter.id for adapter in registry.all()}
+    assert catalog.games_with_same_map("dmc", "Boot_Camp")[0] == "hldm"
+    assert "dmc" not in catalog.games_with_same_map("dmc", "boot_camp")
+    assert catalog.games_with_same_map("cs16", "de_dust2") == ("cs15",)
+    assert catalog.games_with_same_map("cs2", "de_dust2") == ()
+    for (game, key), others in same.items():
+        assert all(game in same[other, key] for other in others)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "same = 1",
+        "other = []",
+        "[[same]]\ngames = ['a', 'b']",
+        "[[same]]\ngames = ['a']\nmaps = ['x']",
+        "[[same]]\ngames = ['a', 'a']\nmaps = ['x']",
+        "[[same]]\ngames = ['a', 'b']\nmaps = ['X']",
+        "[[same]]\ngames = ['a', 'b']\nmaps = ['x y']",
+        "[[same]]\ngames = ['a', 'b']\nmaps = ['x']\n[[same]]\ngames = ['b', 'c']\nmaps = ['x']",
+    ],
+)
+def test_malformed_list_of_same_maps_is_rejected(text: str) -> None:
+    with pytest.raises(catalog.CatalogError):
+        catalog.parse_same_files(text, "test.toml")
+
+
+def test_own_pictures_come_before_those_of_other_games(monkeypatch: pytest.MonkeyPatch) -> None:
+    bundled = {("hldm", "crossfire"): "/b/hldm.webp"}
+    monkeypatch.setattr(map_images, "_bundled", lambda: bundled)
+    index = map_images.MapImageIndex()
+
+    def shown(game: str) -> tuple[str, str] | None:
+        picture = map_images.picture_of(index, game, " Crossfire ")
+        return (picture.path, picture.game) if picture else None
+
+    assert shown("hldm") == shown("tfc") == ("/b/hldm.webp", "hldm")
+    assert shown("hldms") is None  # a map of the same name, but another file
+    index._set("hldm", "crossfire", "stored.webp")
+    assert shown("hldm") == shown("tfc") == ("/map-images/stored.webp", "hldm")
+    bundled["tfc", "crossfire"] = "/b/tfc.webp"
+    assert shown("tfc") == ("/b/tfc.webp", "tfc")
+    index._set("tfc", "crossfire", "own.webp")
+    assert shown("tfc") == ("/map-images/own.webp", "tfc")
+    assert shown("dod") == ("/map-images/stored.webp", "hldm")
+
+
+def test_versions_of_a_place_share_its_picture(monkeypatch: pytest.MonkeyPatch) -> None:
+    files = {
+        ("squad", "oskil_~"): "/b/oskil.webp",
+        ("squad", "oskil_night_~"): "/b/oskil-night.webp",
+        ("squad", "oskil_night_aas_v1"): "/b/exact.webp",
+        ("squad44", "best_~"): "/b/best.webp",
+    }
+    monkeypatch.setattr(map_images, "_bundled", lambda: files)
+
+    assert map_images.bundled_image("squad", "Oskil_RAAS_v2") == "/b/oskil.webp"
+    assert map_images.bundled_image("squad", "Oskil_Night_RAAS_v2") == "/b/oskil-night.webp"
+    assert map_images.bundled_image("squad", "Oskil_Night_AAS_v1") == "/b/exact.webp"
+    assert map_images.bundled_image("squad44", "Best Offensive 01") == "/b/best.webp"
+    for game, key in (
+        ("squad", "OskilRiver_AAS_v1"),
+        ("squad", "Oskil"),
+        ("squad", ""),
+        ("squad", "~"),
+        ("squad44", "Oskil_AAS_v1"),
+    ):
+        assert map_images.bundled_image(game, key) is None, key
+
+
+def test_the_picture_of_a_game_is_the_last_resort(
+    site: TestClient, query: Query, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    server_id = add_server(site, query)
+    files = {("demo", "~"): "/static/maps/demo/~.webp", ("demo", "dm_foundry"): "/b/foundry.webp"}
+    monkeypatch.setattr(map_images, "_bundled", lambda: files)
+    index = site.app.state.map_images  # type: ignore[attr-defined]
+
+    foundry = map_images.picture_of(index, "demo", "dm_foundry")
+    assert foundry is not None and not foundry.of_game
+    for key in ("dm_reactor", ""):  # no map named: a server that is off, a game without maps
+        picture = map_images.picture_of(index, "demo", key)
+        assert picture is not None and picture.of_game and picture.path == files["demo", "~"]
+    assert map_images.picture_of(index, "hldm", "crossfire2") is None
+
+    page = site.get(f"/admin/servers/{server_id}/maps").text
+    maps = page.count('class="map-entry"')
+    assert page.count("image of the game") == maps - 1 > 1
+    assert page.count("image supplied with LANPilot") == page.count("Replace image") == 1
+    assert page.count("Upload image") == maps - 1
+
+
+def test_a_picture_of_another_game_is_shown_and_named(
+    site: TestClient, query: Query, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    server_id = add_server(site, query)
+    monkeypatch.setattr(catalog, "_same_files", lambda: {("demo", "dm_foundry"): ("hldm",)})
+    index = site.app.state.map_images  # type: ignore[attr-defined]
+    index._set("hldm", "dm_foundry", "k" * 24 + ".webp")
+
+    assert image_url(site.get(f"/servers/{server_id}/card").text) == (
+        "/map-images/" + "k" * 24 + ".webp"
+    )
+    page = site.get(f"/admin/servers/{server_id}/maps").text
+    assert page.count("image of the same map in Half-Life Deathmatch") == 1
+    assert "supplied with LANPilot" not in page
+    # It belongs to the other game: this one can have its own, but not remove that one.
+    assert page.count("Replace image") == 1 and "Remove image" not in page

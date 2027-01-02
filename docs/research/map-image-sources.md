@@ -5,9 +5,9 @@ marked **[verified]** answered as described on that day; everything else is
 **[unverified]** and must be checked before it is relied upon._
 
 LANPilot shows a preview image of the current map. It knows the game, the map file name and,
-for Trackmania, the track UId. Images are fetched on demand and cached; they are not
-bundled, because screenshots are copyrighted by the publisher or the map author. TOXIKK is a
-deliberate exception, see below.
+for Trackmania, the track UId. Images are fetched on demand and cached. Pictures of maps no online source has are
+bundled: first those of TOXIKK, since 2027-01-02 those of all games (decision of the maintainer; see
+`NOTICE.md`).
 
 ## Trackmania – TMX / ManiaExchange
 
@@ -146,6 +146,41 @@ Checked on 2026-12-27:
     512×256). Screenshots of Unreal Archive's map packs are not in the order of the maps: with two
     uploads of the same pack only 1 of 19 pictures belonged to the same map.
   - Sunrise's "Crazy" tracks have no thumbnail in the file and are not on TrackMania Exchange.
+- 2027-01-02: the map files of 110 test servers were compared by SHA-1. Ricochet, DMC, TFC, Day of Defeat, Natural
+  Selection, The Specialists, Vampire Slayer and the WON Half-Life server have Half-Life's maps as the same file, CS 1.5
+  most of CS 1.6's, United Offensive all multiplayer maps of Call of Duty, ET: Legacy those of Enemy Territory. Team Fortress 2
+  Classified has its own versions of 54 TF2 maps, Half-Life Deathmatch: Source its own of Half-Life's. The result is in
+  `catalog/same_files.toml`. [verified]
+- 2027-01-02: views can be computed from the map files when the server package has the textures. [verified]
+  - Textures are inside the map file: QuakeWorld (only the 768-byte palette is missing, Half-Life has the same one).
+  - Complete in the server files: Half-Life and its mods (WAD files, skies in `gfx/env`), Soldier of Fortune II, RtCW, Teeworlds,
+    Black Mesa, Codename CURE, Dystopia, IOSoccer, Left 4 Dead 2, No More Room in Hell, Zombie Panic! Source, Insurgency.
+    Half-Life 2's textures come with IOSoccer, Black Mesa and Pirates, Vikings and Knights II.
+  - Missing, only the average colour of each surface is in the map file: Team Fortress 2, Fistful of Frags, Pirates, Vikings and
+    Knights II, BrainBread 2, Empires, most of Jabroni Brawl: Episode 3, part of Action Half-Life 2.
+  - Soldat's server has no graphics at all; the free OpenSoldat base package (CC BY 4.0) has them.
+  - Most Black Mesa maps of the end (Xen) are lit by effects that are not in the map file; some views stay too dark to use.
+  - Soldier of Fortune II's `arioche/*` maps are generated when they are played; the file has no landscape.
+- 2027-01-02: of 4951 maps on the test servers of 99 games 3171 had no picture; 131 are left, and 133 show a picture of the
+  game. What gave pictures: [verified]
+  - **Game files:** `levelshots/` in RtCW, Warfork and Quake Live, `map.png` in OpenRA (the source package has the maps of all three
+    mods), `materials/vgui/maps/` of Source mods, `KFGame/Web/images/maps/` of Killing Floor 2. Garry's Mod has 128x128 pictures of
+    other games' maps. Unreal Engine 4 servers (MORDHAU, Pavlov, HYPERCHARGE, Sandstorm, UT4) come without textures.
+  - **Steam announcements:** `https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=<id>&maxlength=0&count=500&feeds=steam_community_announcements`
+    needs no key and has every announcement with its pictures; the heading above a picture names the map. Best source for MORDHAU,
+    Chivalry, Harsh Doorstop, Sandstorm, Squad 44, BrainBread 2, Pavlov.
+  - **Wikis that answer:** chivalry.wiki.gg, squad.wiki.gg, pavlovwiki.com, wiki.pvkii.com, wiki.empiresmod.com. wiki.gg answers 401 for
+    wikis that do not exist. Steam's store API (`/api/appdetails?appids=<id>`) has screenshots of games with one world.
+  - **Wikimedia Commons** has photographs of real race tracks for Project CARS; it answers 429 above one request in about 4 s.
+  - **Not usable:** Fandom's image host (403), ArtStation, GameBanana for these games, Liandri's Unreal Tournament 4 pages (placeholders).
+- 2027-01-02: no picture was found for these maps: [verified]
+  - Project CARS: 40 layouts of fictional tracks (such as Azure Coast, Bannochbrae, Sakitto), Rouen, Ruapuna and Dubai Kartdrome.
+  - MORDHAU: Camp, Moshpit, The Pit and Tourney (23 entries). Unreal Tournament 4: 22 maps.
+  - TrackMania Sunrise: 11 "Crazy" tracks. HYPERCHARGE: 10, its store pictures have no names. Chivalry: 4. Single maps: Battlefield
+    Vietnam `ia_drang`, Harsh Doorstop `krasnyvalley`, Pavlov `hospital`.
+  - Nothing to show: credits and test maps (`credits`, `background*`, `itemtest_4team`, `test_jbgo`, `aas-testmap`, `kf-default`),
+    and SoF2's generated `arioche/*`.
+  - Multi Theft Auto: none of its 117 resources has a picture; they show the game's world.
 - GameTracker slugs `cod`, `cod2`, `cod4`, `q3`, `bf2` work; `cod5` and `jk3` do not. [verified]
 - No open-licensed multi-game image dataset was found.
 

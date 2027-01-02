@@ -358,6 +358,21 @@ async def test_gametracker_builds_the_url_from_safe_parts_only() -> None:
     assert fetcher.requests == []
 
 
+async def test_gametracker_names_the_folder_of_a_map_as_part_of_the_file() -> None:
+    fetcher = FakeFetcher()
+    source = GameTracker()
+    lookup = {"gametracker": "mohaa"}
+    base = "https://image.gametracker.com/images/maps/160x120/mohaa"
+
+    assert await source.find(fetcher, lookup, MapRef("dm/mohdm1")) == f"{base}/dm_mohdm1.jpg"
+    assert (
+        await source.find(fetcher, lookup, MapRef("obj/Obj_Team1")) == f"{base}/obj_obj_team1.jpg"
+    )
+    for key in ("../x", "a//b", "/a", "dm/../x", "other/mohdm1/x"):
+        assert await source.find(fetcher, lookup, MapRef(key)) is None
+    assert fetcher.requests == []
+
+
 TMX_UID = "RVEoquUninLI8FqVo_ZCo4lr5X9"
 TMX_SITES = {"tmx": "tmnf.exchange,tmuf.exchange"}
 
@@ -488,6 +503,18 @@ async def test_maps_with_a_bundled_picture_are_never_looked_up(lookups: Any) -> 
 
     # A custom map of the same game is.
     assert lookup.want("toxikk", MapRef("BL-MyMap"))
+
+
+async def test_the_picture_of_a_game_does_not_stop_the_lookup(
+    lookups: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    factory, _, index = lookups
+    monkeypatch.setattr(map_images, "_bundled", lambda: {("cs16", "~"): "/b/cs16.webp"})
+    lookup = factory({"a": FixedSource("a", "https://example.org/good.png")})
+    fetcher = FakeFetcher({"https://example.org/good.png": png()})
+
+    assert await lookup.lookup(fetcher, wanted("aim_map")) is Outcome.FOUND
+    assert index.filename("cs16", "aim_map") is not None
 
 
 async def test_first_usable_image_wins(lookups: Any) -> None:
@@ -967,6 +994,23 @@ async def test_every_game_has_its_own_images(lookups: Any) -> None:
     assert index.filename("cs2", "de_dust2") is None  # same name, another game
     assert await lookup.lookup(fetcher, wanted("de_dust2", adapter_id="cs2")) is Outcome.FOUND
     assert index.filename("cs2", "de_dust2") != index.filename("cs16", "de_dust2")
+
+
+async def test_the_same_map_file_is_looked_up_for_one_game_only(lookups: Any) -> None:
+    factory, _, index = lookups
+    source = FixedSource("a", "https://example.org/x.png")
+    lookup = factory({"a": source})
+    fetcher = FakeFetcher({"https://example.org/x.png": png()})
+
+    assert lookup.want("cs15", MapRef("de_dust2"))  # neither game has a picture yet
+    assert await lookup.lookup(fetcher, wanted("de_dust2")) is Outcome.FOUND
+    asked = list(source.asked)
+    for reach in Reach:
+        same = wanted("DE_Dust2", reach, adapter_id="cs15")
+        assert await lookup.lookup(fetcher, same) is Outcome.SKIPPED
+        assert not lookup.want("cs15", MapRef("DE_Dust2"), reach)
+    assert source.asked == asked
+    assert index.filename("cs15", "de_dust2") is None
 
 
 def test_sweep_deletes_only_old_orphans(tmp_path: Path) -> None:

@@ -2,7 +2,7 @@
 
 These engines have no command that lists the others, so the lists come with LANPilot and are
 not complete. What was tried on a server and what was taken from the games' files:
-docs/games/unreal-tournament.md and docs/games/toxikk.md, "Command list".
+docs/games/unreal-tournament.md, unreal-tournament-4.md and toxikk.md, "Command list".
 """
 
 from __future__ import annotations
@@ -87,5 +87,37 @@ UT3_COMMANDS = CommandList(
     complete=False,
 )
 
+# "say" and "set" are left out: the game's own configuration forbids them (denyConsoleCommands).
+KF2_COMMANDS = CommandList(
+    (
+        GET,
+        GETALL,
+        ConsoleCommand("getallstate", M("<class>"), M("Show the state of all objects of a class")),
+        ConsoleCommand("RestartMap", "", M("Load the running map again")),
+        ConsoleCommand("Kick", M("<name>"), M("Remove a player")),
+        ConsoleCommand("KickBan", M("<name>"), M("Remove a player and ban them")),
+        ConsoleCommand("SessionBan", M("<name>"), M("Ban a player until the server is restarted")),
+        SOCKETS,
+        MAX_TICK_RATE,
+        ConsoleCommand("configmem", "", M("Show how much memory the configuration takes")),
+        EXIT,
+        QUIT,
+    ),
+    complete=False,
+)
+
 # Only what LANPilot's console sends; the answers end up in the server's log.
 TOXIKK_COMMANDS = CommandList((SAY, ADD_BOTS, KILL_BOTS, GETALL, GET, SET), complete=False)
+
+# Only what LANPilot's console sends; the server keeps the answers to itself.
+UT4_COMMANDS = CommandList(
+    (
+        ConsoleCommand(
+            "SetBotCount", M("<number>"), M("Fill up to the players who are there and this many")
+        ),
+        ADD_BOTS,
+        ConsoleCommand("AddNamedBot", M("<name>"), M("Add a certain bot")),
+        KILL_BOTS,
+    ),
+    complete=False,
+)

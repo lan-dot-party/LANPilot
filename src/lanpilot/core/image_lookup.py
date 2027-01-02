@@ -5,7 +5,7 @@ be fetched and processed is stored like an upload (``MapImageIndex.store``) with
 source's id as provider. Maps no source had an image for are remembered in
 ``map_image_misses`` so they are not asked about with every poll, and so is an image an
 administrator removed, so it does not come straight back. Maps LANPilot brings a picture
-along for are never looked up.
+along for are never looked up, nor are maps that show the picture of another game.
 
 How hard to try depends on who asks (``Reach``): LANPilot itself asks for the current map of
 every server and, after it has read a map list, for all maps of that list, and respects every
@@ -40,9 +40,9 @@ from lanpilot.core.image_sources import Fetcher, FetchError, ImageSource
 from lanpilot.core.map_images import (
     ImageError,
     MapImageIndex,
-    bundled_image,
     images_directory,
     normalise_key,
+    picture_of,
 )
 from lanpilot.db.base import utcnow
 from lanpilot.db.models import AppSetting, MapImageMiss
@@ -281,7 +281,8 @@ class ImageLookup:
         return Outcome.NOT_FOUND
 
     def _has_image(self, wanted: Wanted) -> bool:
-        return bool(self._index.filename(*wanted.key) or bundled_image(*wanted.key))
+        picture = picture_of(self._index, *wanted.key)
+        return picture is not None and not picture.of_game
 
     async def _remembered_miss(self, wanted: Wanted) -> bool:
         if wanted.reach is Reach.ONE:

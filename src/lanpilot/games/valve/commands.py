@@ -1,9 +1,9 @@
 """Reading ``cvarlist`` and ``cmdlist`` of the Valve games.
 
 Source and Source 2 print commands and variables in one list with a help text. GoldSrc
-prints two lists of bare names, and cuts the names of commands off after 16 characters. The
-values in the lists are never kept: ``rcon_password`` is among them. Facts and how they were
-measured: docs/games/valve.md, "Command lists".
+prints two lists of bare names, and (except on Sven Co-op) cuts the names of commands off after
+16 characters. The values in the lists are never kept: ``rcon_password`` is among them. Facts and
+how they were measured: docs/games/valve.md, "Command lists".
 """
 
 from __future__ import annotations
@@ -50,6 +50,7 @@ FULL_NAMES: Mapping[str, tuple[str, ...]] = {
         "richpresence_nicemap",
         "richpresence_override",
         "richpresence_update",
+        "weaponrestriction",
     )
 } | {"bot_nav_toggle_p": ("bot_nav_toggle_place_mode", "bot_nav_toggle_place_painting")}
 
@@ -149,7 +150,8 @@ def parse_source_list(listing: str) -> list[ConsoleCommand]:
     found = []
     for line in listing.splitlines():
         match = SOURCE_LINE.match(line)
-        if match:
+        # Black Mesa has variables with quotation marks in their names; nobody can type them.
+        if match and '"' not in match["name"]:
             variable = match["value"].strip() != "cmd"
             cheat = "cheat" in re.findall(r"\w+", match["flags"])
             text = match["text"].strip()
@@ -160,11 +162,16 @@ def parse_source_list(listing: str) -> list[ConsoleCommand]:
 def parse_goldsrc_lists(commands: str, variables: str) -> list[ConsoleCommand]:
     """The answers to ``cmdlist`` and ``cvarlist`` of a GoldSrc game."""
     found = []
-    for line in commands.splitlines():
-        match = GOLDSRC_COMMAND.match(line)
-        if match is None or line.startswith("---"):
+    names = [
+        match["name"]
+        for match in map(GOLDSRC_COMMAND.match, commands.splitlines())
+        if match and not match["name"].startswith("---")
+    ]
+    cuts = all(len(name) <= GOLDSRC_NAME_LENGTH for name in names)  # Sven Co-op does not
+    for name in names:
+        if not cuts:
+            found.append(described(name, GOLDSRC_TEXTS))
             continue
-        name = match["name"]
         if len(name) >= GOLDSRC_NAME_LENGTH and name not in FULL_NAMES:
             found.append(ConsoleCommand(name, "", CUT_OFF))
             continue

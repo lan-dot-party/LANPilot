@@ -34,7 +34,7 @@ Descriptions = Mapping[str, tuple[str, str]]
 
 
 def ends_server(name: str) -> bool:
-    return name.lower() in ENDS_SERVER
+    return name.lower().removeprefix("/") in ENDS_SERVER
 
 
 def _one_line(text: str, limit: int) -> str:

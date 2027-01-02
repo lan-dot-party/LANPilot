@@ -45,15 +45,38 @@ async def modern(request: pytest.FixtureRequest) -> AsyncIterator[tuple[GameAdap
         ("css", [TIME, ROUNDS, WINS]),
         ("tf2", [TIME, ROUNDS, WINS]),
         ("hldm", [TIME, FRAGS]),
+        ("cs15", [TIME, ROUNDS, WINS]),
+        ("hlwon", [TIME, FRAGS]),
         ("opfor", [TIME, FRAGS]),
         ("tfc", [TIME, FRAGS]),
         ("hl2dm", [TIME, FRAGS]),
         ("dod", [TIME]),
+        ("ricochet", [TIME, FRAGS]),
+        ("dmc", [TIME, FRAGS]),
+        ("svencoop", [TIME]),
+        ("ns", [TIME]),
+        ("ts", [TIME, FRAGS]),
+        ("ahl", [TIME, FRAGS]),
+        ("brainbread", [TIME, FRAGS]),
+        ("vs", [TIME]),
         ("dods", [TIME]),
+        ("hldms", [TIME, FRAGS]),
+        ("blackmesa", [TIME, FRAGS]),
+        ("nmrih", [TIME]),
+        ("zps", [TIME]),
+        ("fof", [TIME]),
+        ("tf2c", [TIME, ROUNDS, WINS]),
+        ("cure", [TIME]),
+        ("empires", [TIME]),
+        ("pvkii", [TIME]),
+        ("sfclassic", [TIME]),
+        ("actionsource", [TIME, FRAGS, ROUNDS]),
     ],
 )
 async def test_only_limits_that_were_measured_are_offered(game: str, keys: list[str]) -> None:
-    goldsrc = game in ("cs16", "czero", "hldm", "opfor", "tfc", "dod")
+    source = "css tf2 hl2dm dods hldms blackmesa nmrih zps fof tf2c cure empires pvkii sfclassic"
+    source += " actionsource"
+    goldsrc = game not in source.split()
     server: Any = (
         GoldSrcSimulator(password=PASSWORD)
         if goldsrc
@@ -201,8 +224,21 @@ def test_one_command() -> None:
         ("tfc", "c0a0e crossfire boot_camp", "2fort cz2 well"),
         ("dod", "c5a1 stalkyard", "dod_anzio"),
         ("opfor", "of1a4b of7a0 ofboot4", "op4_datacore op4ctf_dam op4cp_park"),
+        ("ricochet", "crossfire c4a1", "rc_arena rc_deathmatch2"),
+        ("svencoop", "_server_start c1a0", "-sp_campaign_portal hl_c01_a1 svencoop1"),
+        ("ns", "undertow t0a0", "ns_hera co_core"),
+        ("ahl", "c0a0e c4a1", "ahl_hydro"),
         ("css", "test_hardware test_speakers", "de_dust2 cs_assault"),
+        ("blackmesa", "background07 bm_c1a0a credits", "dm_bounce dm_lambdabunker"),
+        ("l4d", "credits tutorial_standards", "l4d_vs_farm01_hilltop l4d_sv_lighthouse"),
+        ("l4d2", "zoo_urban_foliage_01 test_mall curling_stadium", "c1m3_mall c5m1_waterfront"),
         ("tf2", "background01 itemtest tr_target", "cp_5gorge mvm_decoy tow_dynamite"),
+        ("tf2c", "itemtest itemtest_4team", "4koth_frigid vip_harbor"),
+        ("fof", "cm_movement_tutorial cm_weapon_course", "fof_depot cm_forest tp_snowy"),
+        ("empires", "emp_tutorial_2015_fix", "con_district402 emp_canyon"),
+        ("iosoccer", "background01 tutorial", "8v8_vienna 4v4_arena"),
+        ("zmr", "zmr_example zmr_testmap zmr_tutorial", "zm_deathball zmr_debunked_b5"),
+        ("brainbread2", "example_map tutorial", "bba_ambit bbs_forgotten_mansion"),
         ("csgo", "training1 gd_cbble lobby_mapveto", "de_train ar_dizzy"),
     ],
 )

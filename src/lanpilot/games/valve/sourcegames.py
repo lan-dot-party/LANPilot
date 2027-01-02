@@ -1,17 +1,21 @@
-"""Day of Defeat: Source, Half-Life 2: Deathmatch and Team Fortress 2.
+"""Day of Defeat: Source, Half-Life 2: Deathmatch, Team Fortress 2, Half-Life Deathmatch: Source and
+Black Mesa.
 
 All of them are the Source base class with player control, as on CS:Source: their own id
-and images, ``mp_restartgame 1`` as the round restart. Measured against real servers:
+and images, ``mp_restartgame 1`` as the round restart where it works. Black Mesa runs on an
+older engine without the console command ``script``. Measured against real servers:
 docs/games/valve.md.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import ClassVar
 
-from lanpilot.core.adapters import BotOptions, Capability
+from lanpilot.core.adapters import BotOptions, Capability, LimitField
 from lanpilot.games.valve.common import (
+    CAMPAIGN_MAPS,
     FRAG_LIMIT,
     ROUND_LIMIT,
     TIME_LIMIT,
@@ -20,11 +24,14 @@ from lanpilot.games.valve.common import (
     quota_options,
 )
 from lanpilot.games.valve.scripted import ScriptedRotation
+from lanpilot.games.valve.source import Source1Players, SourceAdapter
 from lanpilot.i18n import M
 
 __all__ = [
+    "BlackMesaAdapter",
     "DayOfDefeatSourceAdapter",
     "HalfLife2DeathmatchAdapter",
+    "HalfLifeDeathmatchSourceAdapter",
     "TeamFortress2Adapter",
 ]
 
@@ -45,6 +52,39 @@ class HalfLife2DeathmatchAdapter(ScriptedRotation):
     # Without mp_teamplay everybody is in team 0.
     teams: ClassVar[Mapping[int, str]] = {1: "Spectator", 2: "Combine", 3: "Rebels"}
     limit_fields = (TIME_LIMIT, FRAG_LIMIT)
+
+
+class HalfLifeDeathmatchSourceAdapter(ScriptedRotation):
+    """Without the round restart: on an empty server nothing showed whether it works."""
+
+    id = "hldms"
+    name = "Half-Life Deathmatch: Source"
+    family = "valve"
+    soft_restart_command = None
+    capabilities = ScriptedRotation.capabilities - {Capability.RESTART_SOFT}
+    image_lookup: ClassVar[Mapping[str, str]] = {"gametracker": "hl", "gamebanana": "1378"}
+    teams: ClassVar[Mapping[int, str]] = {1: "Spectator"}
+    limit_fields = (TIME_LIMIT, FRAG_LIMIT)
+
+
+class BlackMesaAdapter(Source1Players, SourceAdapter):
+    """The time limit is a number of **seconds**, and the game reads it when a match begins,
+    after 30 seconds of warm-up. ``nextlevel`` waits for the end of the match, unlike on the
+    games in scripted.py. ``mp_restartgame`` exists, but the game does not act on it."""
+
+    id = "blackmesa"
+    name = "Black Mesa"
+    family = "valve"
+    soft_restart_command = None
+    capabilities = (Source1Players.capabilities | SourceAdapter.capabilities) - {
+        Capability.RESTART_SOFT
+    }
+    image_lookup: ClassVar[Mapping[str, str]] = {"gamebanana": "12"}
+    limit_fields = (
+        LimitField("mp_timelimit", M("Time limit"), M("seconds"), most=9999),
+        FRAG_LIMIT,
+    )
+    unplayable_maps = re.compile(rf"{CAMPAIGN_MAPS}|bm_c.*|credits", re.IGNORECASE)
 
 
 class TeamFortress2Adapter(RconBots, ScriptedRotation):

@@ -1,0 +1,36 @@
+# Stock maps of the Spark engine's games: one table per adapter id, map key = display name.
+#
+# Natural Selection 2: build 347. NS2: Combat: build 20150917; the prefix of the file says what is
+# played, and some places exist for both. See docs/games/natural-selection-2.md.
+
+[ns2]
+ns2_ayumi = "Ayumi"
+ns2_biodome = "Biodome"
+ns2_caged = "Caged"
+ns2_derelict = "Derelict"
+ns2_descent = "Descent"
+ns2_docking = "Docking"
+ns2_eclipse = "Eclipse"
+ns2_kodiak = "Kodiak"
+ns2_metro = "Metro"
+ns2_mineshaft = "Mineshaft"
+ns2_origin = "Origin"
+ns2_refinery = "Refinery"
+ns2_summit = "Summit"
+ns2_tanith = "Tanith"
+ns2_tram = "Tram"
+ns2_unearthed = "Unearthed"
+ns2_veil = "Veil"
+
+[ns2combat]
+co_core = "Core (Deathmatch)"
+co_kestrel = "Kestrel (Deathmatch)"
+co_legacy = "Legacy (Deathmatch)"
+co_nest = "Nest (Deathmatch)"
+co_p33 = "P33 (Deathmatch)"
+co_pulse = "Pulse (Deathmatch)"
+co_sava = "Sava (Deathmatch)"
+cp_core = "Core (Capture)"
+cp_kestrel = "Kestrel (Capture)"
+cp_pulse = "Pulse (Capture)"
+cp_sava = "Sava (Capture)"

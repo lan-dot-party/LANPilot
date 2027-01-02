@@ -104,12 +104,20 @@ async def _check_limits(adapter: GameAdapter) -> None:
     assert all(LIMIT_KEY.fullmatch(key) for key in keys), "read_limits(): bad field key"
     assert set(before.values) == set(keys), "read_limits(): values and fields differ"
     for item in before.fields:
-        for value in (1, min(7, item.most), item.most, item.least):
+        for value in (
+            max(1, item.least),
+            max(min(7, item.most), item.least),
+            item.most,
+            item.least,
+        ):
             await adapter.set_limits({item.key: value})
             now = await adapter.read_limits()
             assert now.values[item.key] == value, (
                 f"after set_limits({{{item.key!r}: {value}}}) read_limits() returned {now.values}"
             )
+        own = before.values[item.key]
+        if own is not None and item.least <= own <= item.most:  # also runs on real servers
+            await adapter.set_limits({item.key: own})
 
 
 async def _check_rotation(adapter: GameAdapter, maps: Sequence[MapRef]) -> None:

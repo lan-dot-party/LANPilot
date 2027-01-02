@@ -8,6 +8,7 @@ from typing import ClassVar
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import OperationalError
 
 from lanpilot.auth.roles import Role
 from lanpilot.config import Settings
@@ -558,6 +559,61 @@ async def test_manager_survives_adapter_bugs_and_publishes_changes(
     assert FlakyAdapter.closed == 1
     assert manager.states() == []
     await asyncio.sleep(0)  # let the cancelled poll task finish
+
+
+async def test_map_lists_are_stored_one_by_one_and_again_when_the_database_is_busy(
+    settings: Settings, prepare_database: Prepare, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    prepare_database(settings)
+    engine = create_engine(settings.database_path)
+    sessionmaker = create_sessionmaker(engine)
+    registry = AdapterRegistry()
+    registry.register(DemoAdapter)
+    box = secrets.SecretBox(secrets._decode_key(SECRET_KEY, "test"))
+    manager = ServerManager(
+        sessionmaker=sessionmaker,
+        registry=registry,
+        box=box,
+        bus=EventBus(),
+        interval=3600,
+        timeout=1,
+    )
+    original = maps.replace_reported
+    running = most = calls = 0
+
+    async def slow(*args: object) -> int:
+        nonlocal running, most, calls
+        calls += 1
+        running += 1
+        most = max(most, running)
+        await asyncio.sleep(0.01)
+        running -= 1
+        if calls == 1:
+            raise OperationalError("DELETE", {}, Exception("database is locked"))
+        return await original(*args)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(maps, "replace_reported", slow)
+    try:
+        async with sessionmaker() as db:
+            made = [
+                await servers.create_server(
+                    db, box, DemoAdapter, servers.ServerInput(name, {"password": "demo"})
+                )
+                for name in ("One", "Two", "Three")
+            ]
+            await db.commit()
+        await asyncio.gather(*(manager.reload(server.id) for server in made))
+        await asyncio.gather(*(manager.poll_now(server.id) for server in made))
+        async with sessionmaker() as db:
+            stored = [len(await maps.list_maps(db, server.id)) for server in made]
+        states = [manager.state(server.id) for server in made]
+    finally:
+        await manager.stop()
+        await engine.dispose()
+
+    assert (most, calls) == (1, 4)
+    assert stored == [9, 9, 9]
+    assert all(state is not None and state.control_error is None for state in states)
 
 
 # --- dashboard and live fragments ------------------------------------------------------

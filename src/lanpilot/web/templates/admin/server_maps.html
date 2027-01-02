@@ -45,17 +45,19 @@
       {%- if not playable(map.key) %} · {{ _("not offered for a map change") }}{% endif %}
       {%- if map.source == manual_source %} · {{ _("added by hand") }}{% endif %}
       {%- if image and providers.get(lower) %} · {{ _("image from %(provider)s", provider=providers[lower]) }}
-      {%- elif image and lower not in providers %} · {{ _("image supplied with LANPilot") }}
-      {%- elif not image and misses.get(lower) %} · {{ _("image removed") if misses[lower].reason == "removed" else _("nothing found online") }}
-      {%- endif %}</p>
+      {%- elif lower in borrowed %} · {{ _("image of the same map in %(game)s", game=borrowed[lower]) }}
+      {%- elif image and lower not in providers and lower not in of_game %} · {{ _("image supplied with LANPilot") }}
+      {%- elif (not image or lower in of_game) and misses.get(lower) %} · {{ _("image removed") if misses[lower].reason == "removed" else _("nothing found online") }}
+      {%- endif %}
+      {%- if lower in of_game %} · {{ _("image of the game") }}{% endif %}</p>
     <form method="post" enctype="multipart/form-data"
           action="{{ root }}/admin/servers/{{ server.id }}/maps/{{ map.id }}/image">
       <input type="hidden" name="csrf_token" value="{{ auth.session.csrf_token }}">
       <input type="file" name="image" accept="image/jpeg,image/png,image/webp"
              aria-label="{{ _("Image for %(name)s", name=map.label) }}" required>
-      <button type="submit" class="small">{{ _("Replace image") if image else _("Upload image") }}</button>
+      <button type="submit" class="small">{{ _("Replace image") if image and lower not in of_game else _("Upload image") }}</button>
     </form>
-    {% if online and not image %}
+    {% if online and (not image or lower in of_game) %}
     <form method="post"
           action="{{ root }}/admin/servers/{{ server.id }}/maps/{{ map.id }}/image/fetch">
       <input type="hidden" name="csrf_token" value="{{ auth.session.csrf_token }}">

@@ -4,6 +4,9 @@ The catalogue lives in ``lanpilot/catalog/*.toml``: one table per adapter id, ma
 key to the name users know it by (``de_dust2 = "Dust II"``). It only adds names; which maps
 a server has still comes from the server, except for games whose protocol cannot list
 maps: their adapters take the stock maps from here (``keys()``).
+
+``same_files.toml`` beside them says which games have the very same map file, so that one
+picture of the map serves all of them (``games_with_same_map()``).
 """
 
 from __future__ import annotations
@@ -18,6 +21,7 @@ from importlib import resources
 from lanpilot.core.adapters import MapRef
 
 PACKAGE = "lanpilot.catalog"
+SAME_FILES = "same_files.toml"
 KEY_PATTERN = re.compile(r"[A-Za-z0-9_./-]{1,200}")
 MAX_NAME_LENGTH = 100
 
@@ -80,7 +84,39 @@ def load() -> Catalog:
     """The bundled catalogue. Read once per process."""
     names: dict[str, dict[str, str]] = {}
     for entry in sorted(resources.files(PACKAGE).iterdir(), key=lambda item: item.name):
-        if entry.name.endswith(".toml"):
+        if entry.name.endswith(".toml") and entry.name != SAME_FILES:
             for adapter_id, entries in parse(entry.read_text("utf-8"), entry.name).items():
                 names.setdefault(adapter_id, {}).update(entries)
     return Catalog(names)
+
+
+def parse_same_files(text: str, source: str) -> dict[tuple[str, str], tuple[str, ...]]:
+    """(adapter id, lower-case map key) -> the other games with the same file, in the order
+    their pictures are tried."""
+    try:
+        groups = tomllib.loads(text)["same"]
+        others: dict[tuple[str, str], tuple[str, ...]] = {}
+        for group in groups:
+            games, keys = group["games"], group["maps"]
+            if len(set(games)) != len(games) or len(games) < 2:
+                raise CatalogError(f"{source}: a group needs two or more different games")
+            for key in keys:
+                if not KEY_PATTERN.fullmatch(key) or key != key.lower():
+                    raise CatalogError(f"{source}: {key!r} is not a lower-case map key")
+                for game in games:
+                    if (game, key) in others:
+                        raise CatalogError(f"{source}: {game} has {key} in two groups")
+                    others[game, key] = tuple(other for other in games if other != game)
+    except (tomllib.TOMLDecodeError, KeyError, TypeError) as exc:
+        raise CatalogError(f"{source}: {exc!r}") from exc
+    return others
+
+
+@functools.cache
+def _same_files() -> dict[tuple[str, str], tuple[str, ...]]:
+    return parse_same_files((resources.files(PACKAGE) / SAME_FILES).read_text("utf-8"), SAME_FILES)
+
+
+def games_with_same_map(adapter_id: str, map_key: str) -> tuple[str, ...]:
+    """Other games whose file of this map is identical, not merely named alike."""
+    return _same_files().get((adapter_id, map_key.strip().lower()), ())

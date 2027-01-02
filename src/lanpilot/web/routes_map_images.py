@@ -59,6 +59,20 @@ async def _server_and_adapter(
     return server, adapter
 
 
+def _borrowed(request: Request, game: str, keys: list[str]) -> tuple[dict[str, str], set[str]]:
+    """The maps, as lower-case keys, that do not show a picture of their own: those with one of
+    another game with the same map file -> that game's name, and those with one of the game."""
+    registry = request.app.state.registry
+    pictures = {
+        key.lower(): map_images.picture_of(request.app.state.map_images, game, key) for key in keys
+    }
+    owners = {key: registry.get(p.game) for key, p in pictures.items() if p and p.game != game}
+    return (
+        {key: owner.name for key, owner in owners.items() if owner is not None},
+        {key for key, picture in pictures.items() if picture and picture.of_game},
+    )
+
+
 async def _page(
     request: Request,
     db: AsyncSession,
@@ -70,10 +84,14 @@ async def _page(
 ) -> Response:
     images = (await db.execute(select(MapImage).where(MapImage.game == adapter.id))).scalars()
     lookup: image_lookup.ImageLookup = request.app.state.image_lookup
+    rows = maps.merged(await maps.list_maps(db, server.id))
+    borrowed, of_game = _borrowed(request, adapter.id, [row.key for row, _ in rows])
     context = {
         "server": server,
         "game": adapter.id,
-        "maps": maps.merged(await maps.list_maps(db, server.id)),
+        "maps": rows,
+        "borrowed": borrowed,
+        "of_game": of_game,
         "playable": adapter.playable,
         # Where each stored image came from, by lower-case map key, as a name to show. A map
         # with an image that is not in here shows the one LANPilot brings along.

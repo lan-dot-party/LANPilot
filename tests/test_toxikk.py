@@ -188,7 +188,7 @@ async def test_two_servers_on_one_machine_are_told_apart(
         with pytest.raises(ServerUnreachableError, match="No server on game port 9 answers"):
             await query_beacon(ToxikkBeacon("127.0.0.1"), "127.0.0.1", 9, wait_seconds=0.05)
         # An answer from another machine is not this server's, even with the same port.
-        monkeypatch.setattr(udk_beacon, "_is_own", lambda address: address == "127.0.0.3")
+        monkeypatch.setattr(udk_beacon, "is_own", lambda address: address == "127.0.0.3")
         with pytest.raises(ServerUnreachableError):
             await query_beacon(
                 ToxikkBeacon("127.0.0.3"), "127.0.0.3", second.port, wait_seconds=0.05

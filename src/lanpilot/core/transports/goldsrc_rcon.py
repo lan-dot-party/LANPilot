@@ -9,6 +9,7 @@ The protocol, as measured against HLDS build 10211 (see docs/games/counter-strik
 * Output comes back as print packets: ``FF FF FF FF 6C`` + text + ``00 00``. Long output
   arrives as several print packets. A single print packet above 1400 bytes is cut into
   fragments ``FE FF FF FF`` + id (4 bytes) + one byte holding fragment index and count.
+  Sven Co-op's engine has two bytes there: the count, then the index.
 * There is no end marker. The answer is complete when nothing more arrives for a moment.
 * A wrong password is answered with the text ``Bad rcon_password.``; repeated failures
   make the server ban the client's address.
@@ -58,24 +59,42 @@ class _Collector(asyncio.DatagramProtocol):
         self.datagrams.put_nowait(b"")
 
 
+def _joined(fragments: list[bytes]) -> bytes:
+    """The packet made of these fragments (what follows the packet id); empty if one is missing.
+
+    One byte with index and count, or Sven Co-op's two bytes, count and index. The two cannot be
+    mixed up: read as the first kind, all fragments of the second have the same index.
+    """
+    for wide in (False, True):
+        parts: dict[int, bytes] = {}
+        total = 0
+        for fragment in fragments:
+            if wide:
+                total, index, part = fragment[0], fragment[1], fragment[2:]
+            else:
+                total, index, part = fragment[0] & 0x0F, fragment[0] >> 4, fragment[1:]
+            parts.setdefault(index, part)
+        if total and set(parts) == set(range(total)):
+            return b"".join(parts[index] for index in range(total))
+    return b""
+
+
 def assemble(datagrams: list[bytes]) -> list[bytes]:
     """Turn received datagrams into whole packets, joining fragments. Order is kept."""
     packets: list[bytes] = []
-    fragments: dict[bytes, dict[int, bytes]] = {}
+    fragments: dict[bytes, list[bytes]] = {}
     positions: dict[bytes, int] = {}
     for datagram in datagrams:
         if datagram.startswith(HEADER):
             packets.append(datagram)
         elif datagram.startswith(SPLIT_HEADER) and len(datagram) > 9:
-            packet_id, numbering = datagram[4:8], datagram[8]
-            index, total = numbering >> 4, numbering & 0x0F
-            parts = fragments.setdefault(packet_id, {})
-            if not parts:
+            packet_id = datagram[4:8]
+            if packet_id not in fragments:
                 positions[packet_id] = len(packets)
                 packets.append(b"")  # placeholder, filled when all fragments are there
-            parts[index] = datagram[9:]
-            if total and len(parts) == total and set(parts) == set(range(total)):
-                packets[positions[packet_id]] = b"".join(parts[i] for i in range(total))
+            fragments.setdefault(packet_id, []).append(datagram[8:])
+    for packet_id, position in positions.items():
+        packets[position] = _joined(fragments[packet_id])
     return [packet for packet in packets if packet]
 
 
@@ -127,7 +146,8 @@ class GoldSrcRcon:
         self._challenge: str | None = None
         self._refused = False
 
-    async def _exchange(self, payload: bytes) -> list[bytes]:
+    async def _exchange(self, payload: bytes, quiet_seconds: float | None = None) -> list[bytes]:
+        quiet = self._quiet_seconds if quiet_seconds is None else quiet_seconds
         loop = asyncio.get_running_loop()
         try:
             transport, protocol = await loop.create_datagram_endpoint(
@@ -150,7 +170,7 @@ class GoldSrcRcon:
                     raise ServerUnreachableError(M("Nothing answers on the server's port."))
                 datagrams.append(datagram)
                 size += len(datagram)
-                wait = self._quiet_seconds
+                wait = quiet
         finally:
             transport.close()
         if not datagrams:
@@ -190,17 +210,20 @@ class GoldSrcRcon:
     def _line(self, challenge: str, command: str) -> bytes:
         return f'rcon {challenge} "{self._password}" {command}\n'.encode()
 
-    async def execute(self, command: str) -> str:
+    async def execute(self, command: str, quiet_seconds: float | None = None) -> str:
         """Run a console command and return what the server printed.
+
+        ``quiet_seconds``: how long nothing may arrive before the answer counts as complete, for
+        commands the server needs time for.
 
         ``command`` is sent as one line. Callers that build it from parts must validate the
         parts; this method only rejects what would break the line itself.
         """
         if not command.strip() or any(ch in command for ch in "\r\n\x00"):
             raise CommandRejectedError(M("The command is empty or contains a line break."))
-        return await self._execute(command)
+        return await self._execute(command, quiet_seconds)
 
-    async def _execute(self, command: str) -> str:
+    async def _execute(self, command: str, quiet_seconds: float | None = None) -> str:
         if self._refused:
             # Do not try again: the server bans addresses that keep sending wrong passwords.
             raise AuthenticationError(
@@ -210,7 +233,7 @@ class GoldSrcRcon:
         for attempt in range(2):
             if self._challenge is None:
                 self._challenge = await self._fetch_challenge()
-            packets = await self._exchange(self._line(self._challenge, command))
+            packets = await self._exchange(self._line(self._challenge, command), quiet_seconds)
             text = printed_text(packets)
             if challenge_refused(packets) and attempt == 0:
                 self._challenge = None  # challenges expire; get a new one and retry once

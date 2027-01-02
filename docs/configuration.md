@@ -91,7 +91,7 @@ directory and shown from there; the internet is only needed while looking.
 |---|---|---|
 | `steam_workshop` | the preview image of a Steam Workshop item | maps whose server reports the workshop id |
 | `gamebanana` | screenshots of community maps | custom maps whose name matches an upload exactly |
-| `gametracker` | 160×120 thumbnails of stock and popular maps | maps of the Valve games, Quake III Arena and Call of Duty |
+| `gametracker` | 160×120 thumbnails of stock and popular maps | maps of the Valve games, Quake III Arena, Call of Duty, Enemy Territory, Soldier of Fortune II and Medal of Honor |
 | `tmx` | TrackMania Exchange screenshots (320×240) or thumbnails | Trackmania tracks, found by their unique id |
 | `unreal_archive` | screenshots of maps uploaded to Unreal Archive | Unreal Tournament maps, looked up in an index shipped with LANPilot; mostly community maps, few stock maps |
 | `liandri` | screenshots from the Liandri Archives (the Unreal wiki) | Unreal Tournament stock maps, looked up in an index shipped with LANPilot; the wiki has hardly any community maps |
@@ -112,18 +112,25 @@ is stored. An image an administrator removes is not fetched again automatically.
 
 Administrators start a scan under "Server setup" → "Scan the network" (or with
 `lanpilot scan`); it runs once, never in the background, and takes a few seconds. It
-finds Counter-Strike 1.6, CS:Source, CS:GO, CS2, the other GoldSrc and Source games
-(Half-Life DM, TFC, Day of Defeat, Opposing Force, Condition Zero, DoD: Source, HL2:
-Deathmatch, TF2), TrackMania Forever, TrackMania
-Original/Sunrise/Nations ESWC, UT99, UT2004, UT3, Quake III Arena and Call of Duty (1, United
-Offensive, 2, 4, World at War), ElDewrito and TOXIKK servers without a password and lists
+finds Counter-Strike 1.5 and 1.6, CS:Source, CS:GO, CS2, the other GoldSrc and Source games
+(Half-Life DM, also the version without Steam, TFC, Day of Defeat, Opposing Force, Condition Zero, DoD: Source, HL2:
+Deathmatch, TF2; Ricochet, Deathmatch Classic, Sven Co-op, Natural Selection, The Specialists, Action
+Half-Life, BrainBread, Base Defense, Vampire Slayer; Garry's Mod, Left 4 Dead 1 and 2, Insurgency, Day
+of Infamy, Black Mesa, Half-Life Deathmatch: Source, No More Room in Hell, Zombie Panic! Source, Fistful of
+Frags, Team Fortress 2 Classified, Codename CURE, Dystopia, Empires, IOSoccer, Jabroni
+Brawl: Episode 3, Military Conflict: Vietnam, Pirates, Vikings and Knights II, SourceForts Classic, Zombie
+Master: Reborn, BrainBread 2, Action: Source), TrackMania Forever, TrackMania
+Original/Sunrise/Nations ESWC, UT99, UT2004, UT3, Unreal Tournament 4, Killing Floor 2, Chivalry: Medieval Warfare, Natural Selection 2, NS2: Combat, Battlefield 1942, Battlefield Vietnam, San Andreas Multiplayer, open.mp, Multi Theft Auto, Teeworlds, OpenRA, Project CARS, Quake III Arena, Call of Duty (1, United
+Offensive, 2, 4, World at War), Return to Castle Wolfenstein, Enemy Territory, ET: Legacy, Soldier of Fortune II,
+Medal of Honor: Allied Assault, Quake II, QuakeWorld, Quake Live, Warfork, Xonotic, Minecraft (with `enable-query=true`), ARK, Avorion, Colony Survival, Conan Exiles, Luanti, Necesse, Project Zomboid, Rust, Insurgency: Sandstorm, Operation: Harsh Doorstop, MORDHAU, Soulmask, Squad 44, The Front, Arma Reforger, 7 Days to Die, Satisfactory, Wurm Unlimited, ElDewrito and TOXIKK servers without a password and lists
 name, game, game type and address; "Add" opens the server form with these values, and the
 passwords are entered there.
 
 The scan sends broadcasts, so LANPilot must be in the same network segment as the game
-servers (a router does not forward them). Unreal Tournament 3 and TOXIKK answer only to UDP
+servers (a router does not forward them). Unreal Tournament 3, TOXIKK and Chivalry in LAN mode answer only to UDP
 port 14001; the scan uses that port for a moment, which also works while such a server runs on
-the LANPilot host. TOXIKK's status needs the same: its answers are broadcasts to that port.
+the LANPilot host. The status of the last two needs the same: their answers are broadcasts to that port. Unreal Tournament 4
+does the same with UDP port 14808.
 
 ## Examples
 

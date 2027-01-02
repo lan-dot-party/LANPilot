@@ -75,7 +75,7 @@ class Visitor:
 
 class Ue3Simulator(asyncio.DatagramProtocol):
     def __init__(
-        self, dialect: Dialect, packages: dict[str, bytes], *, level: str, game_class: str
+        self, dialect: Dialect | None, packages: dict[str, bytes], *, level: str, game_class: str
     ) -> None:
         self.dialect = dialect
         self.packages = packages
@@ -282,6 +282,7 @@ class Ue3Simulator(asyncio.DatagramProtocol):
             answer(Message.HANDSHAKE_CHALLENGE, BitWriter().int32(CHALLENGE))
             visitor.session = struct.pack(">i", CHALLENGE)[:3]
         elif message is Message.HANDSHAKE_RESPONSE:
+            assert self.dialect is not None
             expected = checksum(self.dialect.handshake_text % CHALLENGE)
             if data.bits(32) == expected:
                 visitor.signed = True
@@ -289,6 +290,7 @@ class Ue3Simulator(asyncio.DatagramProtocol):
         elif not visitor.signed:
             return
         elif message is Message.HELLO:
+            assert self.dialect is not None
             oldest, version, _auth = data.int32(), data.int32(), data.int32()
             game = b"".join(struct.pack(">I", data.bits(32)) for _ in range(4))
             if game != self.dialect.game_id.bytes:

@@ -8,7 +8,11 @@
 # of the CoD4X 1.8 server. World at War: the multiplayer fast files of the 1.7 server, named
 # as the game's localized strings (PATCH_* where the release renamed a map, else MPUI_*).
 # CoD4 and WaW cannot list maps over RCON, so their tables are also their map lists (with
-# the maps of sv_mapRotation). See docs/games/quake3.md.
+# the maps of sv_mapRotation). Return to Castle Wolfenstein, Enemy Territory, ET: Legacy (the same
+# maps) and Soldier of Fortune II: the long names from their arena scripts. Medal of Honor cannot
+# list its multiplayer maps either; the names are what the maps show on the scoreboard
+# (g_obj_alliedtext1), those of the objective maps, which show their task there, are the commonly
+# used ones. See docs/games/quake3.md.
 
 [q3a]
 pro-q3dm13 = "Lost World II"
@@ -158,3 +162,71 @@ mp_stalingrad = "Corrosion"
 mp_suburban = "Upheaval"
 mp_subway = "Station"
 mp_vodka = "Revolution"
+
+[et]
+battery = "Seawall Battery"
+fueldump = "Fuel Dump"
+goldrush = "Gold Rush"
+oasis = "Siwa Oasis"
+radar = "Würzburg Radar"
+railgun = "Rail Gun"
+
+[etlegacy]
+battery = "Seawall Battery"
+fueldump = "Fuel Dump"
+goldrush = "Gold Rush"
+oasis = "Siwa Oasis"
+radar = "Würzburg Radar"
+railgun = "Rail Gun"
+
+[rtcw]
+mp_assault = "Assault"
+mp_base = "Communique"
+mp_beach = "Beach Invasion"
+mp_castle = "Castle"
+mp_chateau = "Chateau"
+mp_dam = "The Damned"
+mp_depot = "Depot"
+mp_destruction = "Destruction"
+mp_ice = "Ice"
+mp_keep = "Keep"
+mp_rocket = "Rocket"
+mp_sub = "Das Boot"
+mp_tram = "Tram Siege"
+mp_trenchtoast = "Trench Toast"
+mp_village = "Village"
+
+[sof2]
+mp_air1 = "Airport Warehouse"
+mp_barn = "Barn Storm"
+mp_col1 = "Colombian Jungle"
+mp_col2 = "The Storming of Colombia"
+mp_finca = "Finca Housewarming"
+mp_hk1 = "Hong Kong Hotel"
+mp_hk2 = "Hong Kong Streets"
+mp_hos1 = "Hospital Roof"
+mp_hos2 = "Hospital"
+mp_jor1 = "Jordan Market Siege"
+mp_kam1 = "Kamchatka Labs"
+mp_kam2 = "Jersey Winter Wonderland"
+mp_kam3 = "Kamchatka Factory"
+mp_kam4 = "The Kamchatka Thrust"
+mp_kam5 = "Kamchatka Depot"
+mp_pra1 = "Prague Streets"
+mp_pra2 = "Prague Street Siege"
+mp_raven = "Raven Office"
+mp_shop = "The Shop Under Siege"
+mp_shop2 = "The Shop Invasion"
+
+[mohaa]
+"dm/mohdm1" = "Southern France"
+"dm/mohdm2" = "Destroyed Village"
+"dm/mohdm3" = "Remagen"
+"dm/mohdm4" = "The Crossroads"
+"dm/mohdm5" = "Snowy Park"
+"dm/mohdm6" = "Stalingrad"
+"dm/mohdm7" = "Algiers"
+"obj/obj_team1" = "The Hunt"
+"obj/obj_team2" = "V2 Rocket Facility"
+"obj/obj_team3" = "Omaha Beach"
+"obj/obj_team4" = "The Bridge"

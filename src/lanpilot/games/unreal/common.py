@@ -33,6 +33,11 @@ BOT_LEVELS = {
     "6": "Inhuman",
     "7": "Godlike",
 }
+# Killing Floor 2 and Chivalry only ask the game of a kicked player to leave.
+KICK_SECONDS = 6.0
+STILL_THERE = M(
+    "The server asked this player's game to leave, but the player is still connected. Try it again."
+)
 
 
 def split_options(entry: str) -> tuple[str, str]:

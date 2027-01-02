@@ -1,0 +1,16 @@
+# The game modes that come with the server of San Andreas Multiplayer (0.3.7) and with open.mp
+# (1.6): game mode file = the title it gives itself.
+#
+# LANPilot finds the running game mode in the server's list by these titles, so do not change them.
+# See docs/games/sanandreas.md.
+
+[samp]
+bare = "Bare Script"
+barron = "RC Barnstorm"
+derby = "Neverending Derby"
+grandlarc = "Grand Larceny"
+gungame = "Gun Game"
+lvdm = "Ventura's DM~MG"
+rivershell = "Rivershell"
+simpletdm = "Simple TDM"
+timertest = "Timer Test"
